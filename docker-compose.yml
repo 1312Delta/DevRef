@@ -1,0 +1,16 @@
+services:
+    database:
+        image: mariadb:11
+        container_name: devref_database
+        restart: unless-stopped
+        environment:
+            MARIADB_ROOT_PASSWORD: root
+            MARIADB_DATABASE: devref
+            MARIADB_USER: devref
+            MARIADB_PASSWORD: devref
+        ports:
+            - "3306:3306"
+        volumes:
+            - devref_database_data:/var/lib/mysql
+volumes:
+    devref_database_data:
