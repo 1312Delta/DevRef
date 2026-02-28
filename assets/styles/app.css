@@ -1,5 +1,45 @@
 @import "tailwindcss";
 
-body {
-    background-color: skyblue;
+/* Color scheme variables - available globally */
+:root {
+    --color-primary: #667eea;
+    --color-primary-light: #764ba2;
+    --color-accent: #10b981;
+    --color-gray-light: #f5f5f5;
+    --color-gray-dark: #333333;
 }
+
+/* Base styles */
+body {
+    background-color: var(--color-gray-light);
+    color: var(--color-gray-dark);
+}
+
+/* Background colors */
+.bg-primary { background-color: var(--color-primary) !important; }
+.bg-primary-light { background-color: var(--color-primary-light) !important; }
+.bg-accent { background-color: var(--color-accent) !important; }
+.bg-gray-light { background-color: var(--color-gray-light) !important; }
+.bg-gray-dark { background-color: var(--color-gray-dark) !important; }
+
+/* Text colors */
+.text-primary { color: var(--color-primary) !important; }
+.text-primary-light { color: var(--color-primary-light) !important; }
+.text-accent { color: var(--color-accent) !important; }
+.text-gray-light { color: var(--color-gray-light) !important; }
+.text-gray-dark { color: var(--color-gray-dark) !important; }
+
+/* Border colors */
+.border-primary { border-color: var(--color-primary) !important; }
+.border-gray-dark { border-color: var(--color-gray-dark) !important; }
+
+/* Hover states */
+.hover\:bg-primary:hover { background-color: var(--color-primary) !important; }
+.hover\:bg-primary-light:hover { background-color: var(--color-primary-light) !important; }
+.hover\:bg-gray-dark:hover { background-color: var(--color-gray-dark) !important; }
+.hover\:bg-gray-light:hover { background-color: var(--color-gray-light) !important; }
+.hover\:text-gray-dark:hover { color: var(--color-gray-dark) !important; }
+.hover\:text-white:hover { color: #ffffff !important; }
+
+/* Focus states */
+.focus\:border-primary:focus { border-color: var(--color-primary) !important; }
