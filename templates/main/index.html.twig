@@ -19,9 +19,9 @@
                 <div class="flex gap-2 flex-wrap">
                     <span class="text-sm font-medium text-gray-700 mr-2">Favorites:</span>
                     {% for favorite in favorites|slice(0, 6) %}
-                        <a href="{{ path('app_main', {language: favorite.section.language.slug, section: favorite.section.slug}) }}"
+                        <a href="{{ path('app_main', {language: favorite.section.language.slug, section: favorite.section.slug}) }}#content-{{ favorite.id }}"
                            class="bg-indigo-600 text-white px-4 py-1 rounded-full text-sm shadow-sm hover:bg-indigo-700 transition">
-                            {{ favorite.section.language.name }} - {{ favorite.section.name }}
+                            {{ favorite.section.language.name }} - {{ favorite.section.name }} - {{ favorite.title }}
                         </a>
                     {% endfor %}
                     {% if favorites|length > 6 %}
@@ -104,7 +104,7 @@
                         {% if selectedSection and contents is not empty %}
                             <div class="space-y-6">
                                 {% for content in contents %}
-                                    <div class="bg-white border border-indigo-200 rounded-lg overflow-hidden shadow-md">
+                                    <div id="content-{{ content.id }}" class="bg-white border border-indigo-200 rounded-lg overflow-hidden shadow-md scroll-mt-24">
                                         <div class="bg-indigo-50 px-4 py-3 border-b border-indigo-200 flex items-center justify-between">
                                             <div>
                                                 <h3 class="font-semibold text-indigo-900 text-lg">{{ content.title }}</h3>
@@ -216,5 +216,28 @@ async function toggleFavorite(contentId, button) {
         alert('Error updating favorite. Please try again.');
     }
 }
+
+// Auto-scroll to content if hash is present in URL
+window.addEventListener('load', function() {
+    if (window.location.hash) {
+        const targetId = window.location.hash.substring(1);
+        const targetElement = document.getElementById(targetId);
+
+        if (targetElement) {
+            setTimeout(() => {
+                targetElement.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+
+                // Add a highlight effect
+                targetElement.classList.add('ring-4', 'ring-yellow-300', 'ring-opacity-50');
+                setTimeout(() => {
+                    targetElement.classList.remove('ring-4', 'ring-yellow-300', 'ring-opacity-50');
+                }, 2000);
+            }, 100);
+        }
+    }
+});
 </script>
 {% endblock %}
