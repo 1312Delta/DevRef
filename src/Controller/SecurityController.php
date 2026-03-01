@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Form\LoginFormType;
 use App\Form\RegistrationFormType;
+use App\Service\MailService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,7 +20,8 @@ class SecurityController extends AbstractController
     public function register(
         Request $request,
         UserPasswordHasherInterface $passwordHasher,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        MailService $mailService
     ): Response {
         if ($this->getUser()) {
             return $this->redirectToRoute('app_main');
@@ -34,10 +36,24 @@ class SecurityController extends AbstractController
             $hashedPassword = $passwordHasher->hashPassword($user, $plainPassword);
             $user->setPassword($hashedPassword);
 
+            // Set user as not verified and generate verification token
+            $user->setIsVerified(false);
+            $user->generateVerificationToken();
+
             $entityManager->persist($user);
             $entityManager->flush();
 
-            $this->addFlash('success', '¡Registro exitoso! Ahora puedes iniciar sesión.');
+            // Send verification email
+            try {
+                $mailService->sendVerificationEmail(
+                    $user->getEmail(),
+                    $user->getUsername(),
+                    $user->getVerificationToken()
+                );
+                $this->addFlash('success', 'Registration successful! Please check your email to verify your account.');
+            } catch (\Exception $e) {
+                $this->addFlash('warning', 'Account created, but we couldn\'t send the verification email. Please contact support.');
+            }
 
             return $this->redirectToRoute('app_login');
         }

@@ -10,7 +10,15 @@
     {# Main Content #}
     <main class="flex-1 py-8 px-6">
         <div class="container mx-auto max-w-6xl">
-            <h1 class="text-3xl font-bold text-indigo-900 mb-6">Review Pending Contributions</h1>
+            <div class="flex items-center justify-between mb-6">
+                <h1 class="text-3xl font-bold text-indigo-900">Review Pending Contributions</h1>
+                <a href="{{ path('app_admin_users') }}" class="text-indigo-600 hover:text-indigo-800 flex items-center gap-2">
+                    Manage Users
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </a>
+            </div>
 
             {# Flash Messages #}
             {% for message in app.flashes('success') %}
