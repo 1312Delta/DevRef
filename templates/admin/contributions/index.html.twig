@@ -1,0 +1,232 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Admin - Review Contributions - DevRef{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 to-indigo-100">
+    {# Header #}
+    {% include '_navbar.html.twig' %}
+
+    {# Main Content #}
+    <main class="flex-1 py-8 px-6">
+        <div class="container mx-auto max-w-6xl">
+            <h1 class="text-3xl font-bold text-indigo-900 mb-6">Review Pending Contributions</h1>
+
+            {# Flash Messages #}
+            {% for message in app.flashes('success') %}
+                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
+                    {{ message }}
+                </div>
+            {% endfor %}
+            {% for message in app.flashes('error') %}
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {# Pending Languages #}
+            {% if pendingLanguages is not empty %}
+                <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                    <h2 class="text-2xl font-bold text-indigo-900 mb-4">
+                        Pending Languages ({{ pendingLanguages|length }})
+                    </h2>
+                    <div class="space-y-4">
+                        {% for lang in pendingLanguages %}
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <h3 class="text-lg font-semibold text-gray-900">{{ lang.name }}</h3>
+                                        <p class="text-sm text-gray-600 mb-2">Slug: <code class="bg-gray-100 px-2 py-1 rounded">{{ lang.slug }}</code></p>
+                                        {% if lang.description %}
+                                            <p class="text-gray-700 mb-3">{{ lang.description }}</p>
+                                        {% endif %}
+                                        <div class="text-xs text-gray-500">
+                                            <p>Submitted by: <strong>{{ lang.submittedBy.username }}</strong> on {{ lang.submittedAt|date('Y-m-d H:i') }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex gap-2 ml-4">
+                                        <form method="POST" action="{{ path('app_admin_approve_language', {id: lang.id}) }}" class="inline">
+                                            <button type="submit"
+                                                    onclick="return confirm('Approve this language contribution?')"
+                                                    class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">
+                                                Approve
+                                            </button>
+                                        </form>
+                                        <button onclick="showRejectModal('language', {{ lang.id }}, '{{ lang.name }}')"
+                                                class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition">
+                                            Reject
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {# Pending Sections #}
+            {% if pendingSections is not empty %}
+                <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                    <h2 class="text-2xl font-bold text-indigo-900 mb-4">
+                        Pending Sections ({{ pendingSections|length }})
+                    </h2>
+                    <div class="space-y-4">
+                        {% for section in pendingSections %}
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <h3 class="text-lg font-semibold text-gray-900">{{ section.name }}</h3>
+                                        <p class="text-sm text-gray-600 mb-2">
+                                            Language: <strong>{{ section.language.name }}</strong> |
+                                            Slug: <code class="bg-gray-100 px-2 py-1 rounded">{{ section.slug }}</code> |
+                                            Sort Order: {{ section.sortOrder }}
+                                        </p>
+                                        <div class="text-xs text-gray-500">
+                                            <p>Submitted by: <strong>{{ section.submittedBy.username }}</strong> on {{ section.submittedAt|date('Y-m-d H:i') }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex gap-2 ml-4">
+                                        <form method="POST" action="{{ path('app_admin_approve_section', {id: section.id}) }}" class="inline">
+                                            <button type="submit"
+                                                    onclick="return confirm('Approve this section contribution?')"
+                                                    class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">
+                                                Approve
+                                            </button>
+                                        </form>
+                                        <button onclick="showRejectModal('section', {{ section.id }}, '{{ section.name }}')"
+                                                class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition">
+                                            Reject
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {# Pending Content #}
+            {% if pendingContent is not empty %}
+                <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                    <h2 class="text-2xl font-bold text-indigo-900 mb-4">
+                        Pending Content ({{ pendingContent|length }})
+                    </h2>
+                    <div class="space-y-4">
+                        {% for content in pendingContent %}
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <div class="flex items-start justify-between mb-3">
+                                    <div class="flex-1">
+                                        <h3 class="text-lg font-semibold text-gray-900">{{ content.title }}</h3>
+                                        <p class="text-sm text-gray-600 mb-2">
+                                            {{ content.section.language.name }} &gt; {{ content.section.name }} |
+                                            Type: <span class="bg-indigo-100 text-indigo-800 px-2 py-1 rounded text-xs">{{ content.type.value }}</span> |
+                                            Sort Order: {{ content.sortOrder }}
+                                        </p>
+                                        <div class="text-xs text-gray-500">
+                                            <p>Submitted by: <strong>{{ content.submittedBy.username }}</strong> on {{ content.submittedAt|date('Y-m-d H:i') }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex gap-2 ml-4">
+                                        <form method="POST" action="{{ path('app_admin_approve_content', {id: content.id}) }}" class="inline">
+                                            <button type="submit"
+                                                    onclick="return confirm('Approve this content contribution?')"
+                                                    class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">
+                                                Approve
+                                            </button>
+                                        </form>
+                                        <button onclick="showRejectModal('content', {{ content.id }}, '{{ content.title }}')"
+                                                class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition">
+                                            Reject
+                                        </button>
+                                    </div>
+                                </div>
+                                {% if content.codeExample %}
+                                    <div class="bg-gray-900 text-white rounded p-4 overflow-x-auto">
+                                        <pre class="text-sm"><code>{{ content.codeExample }}</code></pre>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if pendingLanguages is empty and pendingSections is empty and pendingContent is empty %}
+                <div class="bg-white rounded-lg shadow-lg p-12 text-center">
+                    <svg class="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">All caught up!</h3>
+                    <p class="text-gray-600">There are no pending contributions to review.</p>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+
+    {# Footer #}
+    <footer class="bg-indigo-900 text-white py-6 px-6 text-center shadow-lg">
+        <p>Copyright 2026 @DevRef</p>
+        <p class="text-sm text-indigo-300">Report bugs to <a href="mailto:devref@delta1312.dev">devref@delta1312.dev</a></p>
+    </footer>
+</div>
+
+{# Reject Modal #}
+<div id="rejectModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-bold text-gray-900 mb-4">Reject Contribution</h3>
+        <p class="text-gray-600 mb-4">Are you sure you want to reject "<span id="rejectItemName"></span>"?</p>
+
+        <form method="POST" id="rejectForm">
+            <div class="mb-4">
+                <label for="notes" class="block text-sm font-medium text-gray-700 mb-2">Rejection Notes (optional)</label>
+                <textarea id="notes" name="notes" rows="3"
+                          class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+                          placeholder="Explain why this was rejected..."></textarea>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="submit" class="flex-1 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition">
+                    Reject
+                </button>
+                <button type="button" onclick="hideRejectModal()" class="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400 transition">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showRejectModal(type, id, name) {
+    const modal = document.getElementById('rejectModal');
+    const form = document.getElementById('rejectForm');
+    const itemName = document.getElementById('rejectItemName');
+
+    let actionUrl = '';
+    if (type === 'language') {
+        actionUrl = '{{ path('app_admin_reject_language', {id: '__ID__'}) }}'.replace('__ID__', id);
+    } else if (type === 'section') {
+        actionUrl = '{{ path('app_admin_reject_section', {id: '__ID__'}) }}'.replace('__ID__', id);
+    } else if (type === 'content') {
+        actionUrl = '{{ path('app_admin_reject_content', {id: '__ID__'}) }}'.replace('__ID__', id);
+    }
+
+    form.action = actionUrl;
+    itemName.textContent = name;
+    modal.classList.remove('hidden');
+}
+
+function hideRejectModal() {
+    const modal = document.getElementById('rejectModal');
+    modal.classList.add('hidden');
+    document.getElementById('notes').value = '';
+}
+
+// Close modal on ESC key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        hideRejectModal();
+    }
+});
+</script>
+{% endblock %}

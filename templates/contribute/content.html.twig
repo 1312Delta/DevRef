@@ -1,0 +1,166 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Contribute Content - DevRef{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 to-indigo-100">
+    {# Header #}
+    {% include '_navbar.html.twig' %}
+
+    {# Main Content #}
+    <main class="flex-1 py-8 px-6">
+        <div class="container mx-auto max-w-3xl">
+            <div class="mb-4">
+                <a href="{{ path('app_contribute') }}" class="text-indigo-600 hover:text-indigo-800 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    Back to Contributions
+                </a>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <h1 class="text-3xl font-bold text-indigo-900 mb-6">Contribute New Content</h1>
+
+                {% for message in app.flashes('error') %}
+                    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+
+                <form method="POST" class="space-y-6" id="contentForm">
+                    <div>
+                        <label for="language" class="block text-sm font-medium text-gray-700 mb-2">Language *</label>
+                        <select id="language" name="language" required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="">Select a language...</option>
+                            {% for language in languages %}
+                                <option value="{{ language.id }}">{{ language.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="section_id" class="block text-sm font-medium text-gray-700 mb-2">Section *</label>
+                        <select id="section_id" name="section_id" required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                disabled>
+                            <option value="">Select a language first...</option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Choose the section this content belongs to</p>
+                    </div>
+
+                    <div>
+                        <label for="title" class="block text-sm font-medium text-gray-700 mb-2">Title *</label>
+                        <input type="text" id="title" name="title" required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                               placeholder="e.g., Basic Variable Declaration, For Loop Example">
+                        <p class="text-xs text-gray-500 mt-1">A descriptive title for this content</p>
+                    </div>
+
+                    <div>
+                        <label for="type" class="block text-sm font-medium text-gray-700 mb-2">Content Type *</label>
+                        <select id="type" name="type" required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="example">Example</option>
+                            <option value="reference">Reference</option>
+                            <option value="snippet">Snippet</option>
+                            <option value="function">Function</option>
+                            <option value="concept">Concept</option>
+                            <option value="pattern">Pattern</option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">The type of content you're contributing</p>
+                    </div>
+
+                    <div>
+                        <label for="code_example" class="block text-sm font-medium text-gray-700 mb-2">Code Example</label>
+                        <textarea id="code_example" name="code_example" rows="12"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-sm"
+                                  placeholder="// Your code example here..."></textarea>
+                        <p class="text-xs text-gray-500 mt-1">The code example or reference content</p>
+                    </div>
+
+                    <div>
+                        <label for="sort_order" class="block text-sm font-medium text-gray-700 mb-2">Sort Order</label>
+                        <input type="number" id="sort_order" name="sort_order" min="0" value="0"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <p class="text-xs text-gray-500 mt-1">Lower numbers appear first (default: 0)</p>
+                    </div>
+
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <p class="text-sm text-blue-800">
+                            <strong>Note:</strong> {% if is_granted('ROLE_CONTRIBUTOR') %}
+                                Your contribution will be automatically approved.
+                            {% else %}
+                                Your contribution will be submitted for admin review. You'll be notified once it's approved.
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button type="submit" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition shadow-md flex-1">
+                            Submit Content
+                        </button>
+                        <a href="{{ path('app_contribute') }}" class="bg-gray-300 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-400 transition text-center">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    {# Footer #}
+    <footer class="bg-indigo-900 text-white py-6 px-6 text-center shadow-lg">
+        <p>Copyright 2026 @DevRef</p>
+        <p class="text-sm text-indigo-300">Report bugs to <a href="mailto:devref@delta1312.dev">devref@delta1312.dev</a></p>
+    </footer>
+</div>
+
+<script>
+// Load sections when language changes
+document.getElementById('language').addEventListener('change', async function(e) {
+    const languageId = e.target.value;
+    const sectionSelect = document.getElementById('section_id');
+
+    if (!languageId) {
+        sectionSelect.innerHTML = '<option value="">Select a language first...</option>';
+        sectionSelect.disabled = true;
+        return;
+    }
+
+    try {
+        const response = await fetch(`/contribute/content/sections/${languageId}`);
+        const data = await response.json();
+
+        if (data.sections && data.sections.length > 0) {
+            sectionSelect.innerHTML = '<option value="">Select a section...</option>';
+            data.sections.forEach(section => {
+                const option = document.createElement('option');
+                option.value = section.id;
+                option.textContent = section.name;
+                sectionSelect.appendChild(option);
+            });
+            sectionSelect.disabled = false;
+        } else {
+            sectionSelect.innerHTML = '<option value="">No sections available</option>';
+            sectionSelect.disabled = true;
+        }
+    } catch (error) {
+        console.error('Error loading sections:', error);
+        sectionSelect.innerHTML = '<option value="">Error loading sections</option>';
+        sectionSelect.disabled = true;
+    }
+});
+
+// Pre-populate sections if language is already selected (from query param)
+{% if sections is not empty %}
+const sectionSelect = document.getElementById('section_id');
+sectionSelect.innerHTML = '<option value="">Select a section...</option>';
+{% for section in sections %}
+sectionSelect.innerHTML += '<option value="{{ section.id }}">{{ section.name }}</option>';
+{% endfor %}
+sectionSelect.disabled = false;
+{% endif %}
+</script>
+{% endblock %}
