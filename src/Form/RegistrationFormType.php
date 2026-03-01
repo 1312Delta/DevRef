@@ -20,62 +20,62 @@ class RegistrationFormType extends AbstractType
     {
         $builder
             ->add('username', TextType::class, [
-                'label' => 'Nombre de usuario',
+                'label' => 'Username',
                 'constraints' => [
                     new NotBlank(
-                        message: 'Por favor ingresa un nombre de usuario',
+                        message: 'Please enter a username',
                     ),
                     new Length(
                         min: 3,
-                        minMessage: 'El nombre de usuario debe tener al menos {{ limit }} caracteres',
+                        minMessage: 'Username must be at least {{ limit }} characters',
                         max: 100,
                     ),
                 ],
                 'attr' => [
                     'class' => 'w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500',
-                    'placeholder' => 'Tu nombre de usuario',
+                    'placeholder' => 'Your username',
                 ],
             ])
             ->add('email', EmailType::class, [
-                'label' => 'Correo electrónico',
+                'label' => 'Email',
                 'constraints' => [
                     new NotBlank(
-                        message: 'Por favor ingresa tu correo electrónico',
+                        message: 'Please enter your email address',
                     ),
                     new Email(
-                        message: 'Por favor ingresa un correo electrónico válido',
+                        message: 'Please enter a valid email address',
                     ),
                 ],
                 'attr' => [
                     'class' => 'w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500',
-                    'placeholder' => 'tu@email.com',
+                    'placeholder' => 'your@email.com',
                 ],
             ])
             ->add('password', RepeatedType::class, [
                 'type' => PasswordType::class,
-                'invalid_message' => 'Las contraseñas deben coincidir',
+                'invalid_message' => 'Passwords must match',
                 'first_options' => [
-                    'label' => 'Contraseña',
+                    'label' => 'Password',
                     'constraints' => [
                         new NotBlank(
-                            message: 'Por favor ingresa una contraseña',
+                            message: 'Please enter a password',
                         ),
                         new Length(
                             min: 6,
-                            minMessage: 'La contraseña debe tener al menos {{ limit }} caracteres',
+                            minMessage: 'Password must be at least {{ limit }} characters',
                             max: 4096,
                         ),
                     ],
                     'attr' => [
                         'class' => 'w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500',
-                        'placeholder' => 'Mínimo 6 caracteres',
+                        'placeholder' => 'Minimum 6 characters',
                     ],
                 ],
                 'second_options' => [
-                    'label' => 'Confirmar contraseña',
+                    'label' => 'Confirm password',
                     'attr' => [
                         'class' => 'w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500',
-                        'placeholder' => 'Repite tu contraseña',
+                        'placeholder' => 'Repeat your password',
                     ],
                 ],
                 'mapped' => false,
