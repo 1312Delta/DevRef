@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Form\ProfileFormType;
+use App\Service\JwtService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
@@ -13,6 +14,9 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 
 class ProfileController extends AbstractController
 {
+    public function __construct(
+        private JwtService $jwtService
+    ) {}
     #[Route('/profile', name: 'app_profile')]
     public function index(): Response
     {
@@ -84,10 +88,15 @@ class ProfileController extends AbstractController
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
 
         $user = $this->getUser();
-        $user->generateApiToken();
+
+        // Generate JWT token
+        $jwtToken = $this->jwtService->generateToken($user);
+
+        // Store the JWT token in the user's apiToken field
+        $user->setApiToken($jwtToken);
         $entityManager->flush();
 
-        $this->addFlash('success', 'Token API regenerado exitosamente.');
+        $this->addFlash('success', 'API Token regenerated successfully.');
 
         return $this->redirectToRoute('app_profile');
     }

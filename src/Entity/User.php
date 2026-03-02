@@ -45,8 +45,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $profilePicture = null;
 
-    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    #[ORM\Column(type: 'text', nullable: true)]
     private ?string $apiToken = null;
+
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $isVerified = false;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $verificationToken = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $resetPasswordToken = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $resetPasswordTokenExpiresAt = null;
 
     public function __construct()
     {
@@ -194,8 +206,71 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function generateApiToken(): void
+    public function isVerified(): bool
     {
-        $this->apiToken = bin2hex(random_bytes(32));
+        return $this->isVerified;
+    }
+
+    public function setIsVerified(bool $isVerified): static
+    {
+        $this->isVerified = $isVerified;
+
+        return $this;
+    }
+
+    public function getVerificationToken(): ?string
+    {
+        return $this->verificationToken;
+    }
+
+    public function setVerificationToken(?string $verificationToken): static
+    {
+        $this->verificationToken = $verificationToken;
+
+        return $this;
+    }
+
+    public function generateVerificationToken(): void
+    {
+        $this->verificationToken = bin2hex(random_bytes(32));
+    }
+
+    public function getResetPasswordToken(): ?string
+    {
+        return $this->resetPasswordToken;
+    }
+
+    public function setResetPasswordToken(?string $resetPasswordToken): static
+    {
+        $this->resetPasswordToken = $resetPasswordToken;
+
+        return $this;
+    }
+
+    public function getResetPasswordTokenExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->resetPasswordTokenExpiresAt;
+    }
+
+    public function setResetPasswordTokenExpiresAt(?\DateTimeImmutable $resetPasswordTokenExpiresAt): static
+    {
+        $this->resetPasswordTokenExpiresAt = $resetPasswordTokenExpiresAt;
+
+        return $this;
+    }
+
+    public function generateResetPasswordToken(int $expiresInMinutes = 60): void
+    {
+        $this->resetPasswordToken = bin2hex(random_bytes(32));
+        $this->resetPasswordTokenExpiresAt = new \DateTimeImmutable("+{$expiresInMinutes} minutes");
+    }
+
+    public function isResetPasswordTokenValid(): bool
+    {
+        if (!$this->resetPasswordToken || !$this->resetPasswordTokenExpiresAt) {
+            return false;
+        }
+
+        return $this->resetPasswordTokenExpiresAt > new \DateTimeImmutable();
     }
 }

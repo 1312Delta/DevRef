@@ -29,3 +29,7 @@ services:
         arguments:
             $fromAddress: '%mailer.from_address%'
             $fromName: '%mailer.from_name%'
+
+    App\Service\JwtService:
+        arguments:
+            $appSecret: '%env(APP_SECRET)%'

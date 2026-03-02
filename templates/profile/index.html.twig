@@ -77,7 +77,8 @@
                             </div>
 
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">API Token</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">API Token (JWT)</label>
+                                <p class="text-xs text-gray-500 mb-2">Use this token in the Authorization header: <code class="bg-gray-100 px-1 rounded">Bearer YOUR_TOKEN</code></p>
                                 <div class="space-y-2">
                                     {% if user.apiToken %}
                                         <div class="flex gap-2">
@@ -105,7 +106,7 @@
                                     {% else %}
                                         <div class="space-y-3">
                                             <div class="px-4 py-3 bg-blue-50 border border-blue-300 rounded-lg text-blue-800 text-sm">
-                                                No tienes un token API. Genera uno para usar la API.
+                                                You don't have an API token. Generate one to use the API.
                                             </div>
                                             <form method="post" action="{{ path('app_profile_regenerate_token') }}">
                                                 <button type="submit"
