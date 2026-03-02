@@ -13,7 +13,7 @@
             {# Header #}
             <div class="bg-indigo-600 px-6 py-8 text-white">
                 <h1 class="text-3xl font-bold">Edit Profile</h1>
-                <p class="text-indigo-100 mt-2">Actualiza tu información personal</p>
+                <p class="text-indigo-100 mt-2">Update your personal information</p>
             </div>
 
             {# Flash Messages #}
@@ -33,7 +33,7 @@
                 {% if user.profilePicture %}
                     <div class="flex justify-center">
                         <div class="text-center">
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Foto actual</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Current photo</label>
                             <div class="w-32 h-32 rounded-full overflow-hidden bg-indigo-100 border-4 border-indigo-200 mx-auto">
                                 <img src="{{ asset('uploads/profile_pictures/' ~ user.profilePicture) }}"
                                      alt="{{ user.username }}"
@@ -59,7 +59,7 @@
                     {{ form_label(profileForm.profilePictureFile, null, {'label_attr': {'class': 'block text-sm font-medium text-gray-700 mb-2'}}) }}
                     {{ form_widget(profileForm.profilePictureFile) }}
                     {{ form_errors(profileForm.profilePictureFile, {'attr': {'class': 'text-red-600 text-sm mt-1'}}) }}
-                    <p class="text-sm text-gray-500 mt-1">Formatos permitidos: JPG, PNG, GIF, WEBP. Tamaño máximo: 2MB</p>
+                    <p class="text-sm text-gray-500 mt-1">Allowed formats: JPG, PNG, GIF, WEBP. Maximum size: 2MB</p>
                 </div>
 
                 <div class="flex gap-4 pt-4">

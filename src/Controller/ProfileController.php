@@ -65,13 +65,13 @@ class ProfileController extends AbstractController
 
                     $user->setProfilePicture($newFilename);
                 } catch (FileException $e) {
-                    $this->addFlash('error', 'Error al subir la imagen. Por favor intenta de nuevo.');
+                    $this->addFlash('error', 'Error uploading the image. Please try again.');
                 }
             }
 
             $entityManager->flush();
 
-            $this->addFlash('success', 'Perfil actualizado exitosamente.');
+            $this->addFlash('success', 'Profile updated successfully.');
 
             return $this->redirectToRoute('app_profile');
         }

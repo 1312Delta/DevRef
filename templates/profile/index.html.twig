@@ -13,7 +13,7 @@
             {# Header #}
             <div class="bg-indigo-600 px-6 py-8 text-white">
                 <h1 class="text-3xl font-bold">My Profile</h1>
-                <p class="text-indigo-100 mt-2">Administra tu información personal</p>
+                <p class="text-indigo-100 mt-2">Manage your personal information</p>
             </div>
 
             {# Flash Messages #}
@@ -52,7 +52,7 @@
                     <div class="flex-1">
                         <div class="space-y-6">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Nombre de usuario</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
                                 <div class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-900">
                                     {{ user.username }}
                                 </div>
@@ -94,7 +94,7 @@
                                                 </svg>
                                             </button>
                                         </div>
-                                        <form method="post" action="{{ path('app_profile_regenerate_token') }}" onsubmit="return confirm('¿Are you sure? This will invalidate your current token');">
+                                        <form method="post" action="{{ path('app_profile_regenerate_token') }}" onsubmit="return confirm('Are you sure? This will invalidate your current token');">
                                             <button type="submit"
                                                     class="inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition shadow-md">
                                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -132,7 +132,7 @@
                                 </a>
                                 <a href="{{ path('app_main') }}"
                                    class="ml-4 inline-flex items-center px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition">
-                                    Volver al inicio
+                                    Back to home
                                 </a>
                             </div>
                         </div>
