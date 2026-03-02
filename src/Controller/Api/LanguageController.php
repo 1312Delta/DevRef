@@ -22,6 +22,7 @@ class LanguageController extends AbstractController
     #[Route('', name: 'api_languages_index', methods: ['GET'])]
     public function index(): JsonResponse
     {
+        // GET is allowed for all authenticated users
         $languages = $this->languageRepository->findAll();
 
         $data = array_map(function (Language $language) {
@@ -46,6 +47,9 @@ class LanguageController extends AbstractController
     #[Route('', name: 'api_languages_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
+        // Only contributors and admins can create
+        $this->denyAccessUnlessGranted('ROLE_CONTRIBUTOR');
+
         $data = json_decode($request->getContent(), true);
 
         if (!isset($data['name'], $data['slug'])) {
@@ -70,6 +74,9 @@ class LanguageController extends AbstractController
     #[Route('/{id}', name: 'api_languages_update', methods: ['PUT', 'PATCH'])]
     public function update(int $id, Request $request): JsonResponse
     {
+        // Only contributors and admins can update
+        $this->denyAccessUnlessGranted('ROLE_CONTRIBUTOR');
+
         $language = $this->languageRepository->find($id);
 
         if (!$language) {
@@ -99,6 +106,9 @@ class LanguageController extends AbstractController
     #[Route('/{id}', name: 'api_languages_delete', methods: ['DELETE'])]
     public function delete(int $id): JsonResponse
     {
+        // Only admins can delete
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
         $language = $this->languageRepository->find($id);
 
         if (!$language) {

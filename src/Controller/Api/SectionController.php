@@ -66,6 +66,9 @@ class SectionController extends AbstractController
     #[Route('', name: 'api_sections_create', methods: ['POST'])]
     public function create(int $languageId, Request $request): JsonResponse
     {
+        // Only contributors and admins can create
+        $this->denyAccessUnlessGranted('ROLE_CONTRIBUTOR');
+
         $language = $this->languageRepository->find($languageId);
 
         if (!$language) {
@@ -96,6 +99,9 @@ class SectionController extends AbstractController
     #[Route('/{id}', name: 'api_sections_update', methods: ['PUT', 'PATCH'])]
     public function update(int $languageId, int $id, Request $request): JsonResponse
     {
+        // Only contributors and admins can update
+        $this->denyAccessUnlessGranted('ROLE_CONTRIBUTOR');
+
         $language = $this->languageRepository->find($languageId);
 
         if (!$language) {
@@ -131,6 +137,9 @@ class SectionController extends AbstractController
     #[Route('/{id}', name: 'api_sections_delete', methods: ['DELETE'])]
     public function delete(int $languageId, int $id): JsonResponse
     {
+        // Only admins can delete
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
         $language = $this->languageRepository->find($languageId);
 
         if (!$language) {

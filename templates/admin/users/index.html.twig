@@ -1,0 +1,219 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Admin - Manage Users - DevRef{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 to-indigo-100">
+    {# Header #}
+    {% include '_navbar.html.twig' %}
+
+    {# Main Content #}
+    <main class="flex-1 py-8 px-6">
+        <div class="container mx-auto max-w-6xl">
+            <div class="flex items-center justify-between mb-6">
+                <h1 class="text-3xl font-bold text-indigo-900">Manage Users</h1>
+                <a href="{{ path('app_admin_contributions') }}" class="text-indigo-600 hover:text-indigo-800 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    Back to Contributions
+                </a>
+            </div>
+
+            {# Flash Messages #}
+            {% for message in app.flashes('success') %}
+                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
+                    {{ message }}
+                </div>
+            {% endfor %}
+            {% for message in app.flashes('error') %}
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {# Search Bar #}
+            <div class="mb-4">
+                <input type="text"
+                       id="userSearch"
+                       placeholder="Search by username, email, or ID..."
+                       class="w-full px-4 py-3 border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            {# Users Table #}
+            <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                <div class="overflow-y-auto" style="max-height: 600px;">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-indigo-600 text-white sticky top-0 z-10">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">ID</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Username</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Email</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Verified</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Roles</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            {% for user in users %}
+                                <tr class="user-row hover:bg-gray-50"
+                                    data-username="{{ user.username|lower }}"
+                                    data-email="{{ user.email|lower }}"
+                                    data-id="{{ user.id }}">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                    #{{ user.id }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        {% if user.profilePicture %}
+                                            <img src="{{ asset('uploads/profile_pictures/' ~ user.profilePicture) }}"
+                                                 alt="{{ user.username }}"
+                                                 class="w-8 h-8 rounded-full mr-3">
+                                        {% else %}
+                                            <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center mr-3">
+                                                <svg class="w-5 h-5 text-indigo-600" fill="currentColor" viewBox="0 0 24 24">
+                                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                                </svg>
+                                            </div>
+                                        {% endif %}
+                                        <span class="text-sm font-medium text-gray-900">{{ user.username }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                    {{ user.email }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    {% if user.isVerified %}
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                            <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                            </svg>
+                                            Verified
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                            <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                            </svg>
+                                            Pending
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex flex-wrap gap-2">
+                                        {# ROLE_ADMIN Badge #}
+                                        {% set hasAdmin = 'ROLE_ADMIN' in user.roles %}
+                                        <form method="POST" action="{{ path('app_admin_user_toggle_role', {id: user.id, role: 'ROLE_ADMIN'}) }}"
+                                              onsubmit="return confirm('{% if hasAdmin %}Are you sure you want to remove ADMIN role from {{ user.username }}?{% else %}Are you sure you want to grant ADMIN role to {{ user.username }}?{% endif %}');"
+                                              class="inline">
+                                            <button type="submit"
+                                                    {% if user.id == app.user.id %}disabled title="Cannot modify your own admin role"{% endif %}
+                                                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium transition
+                                                    {% if hasAdmin %}
+                                                        bg-red-100 text-red-800 hover:bg-red-200
+                                                    {% else %}
+                                                        bg-gray-100 text-gray-600 hover:bg-gray-200
+                                                    {% endif %}
+                                                    {% if user.id == app.user.id %}opacity-50 cursor-not-allowed{% endif %}">
+                                                {% if hasAdmin %}✓{% else %}+{% endif %} ADMIN
+                                            </button>
+                                        </form>
+
+                                        {# ROLE_CONTRIBUTOR Badge #}
+                                        {% set hasContributor = 'ROLE_CONTRIBUTOR' in user.roles %}
+                                        <form method="POST" action="{{ path('app_admin_user_toggle_role', {id: user.id, role: 'ROLE_CONTRIBUTOR'}) }}" class="inline">
+                                            <button type="submit"
+                                                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium transition
+                                                    {% if hasContributor %}
+                                                        bg-green-100 text-green-800 hover:bg-green-200
+                                                    {% else %}
+                                                        bg-gray-100 text-gray-600 hover:bg-gray-200
+                                                    {% endif %}">
+                                                {% if hasContributor %}✓{% else %}+{% endif %} CONTRIBUTOR
+                                            </button>
+                                        </form>
+
+                                        {# Default ROLE_USER #}
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                            USER
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                    {% if user.id != app.user.id %}
+                                        <form method="POST" action="{{ path('app_admin_user_delete', {id: user.id}) }}"
+                                              onsubmit="return confirm('Are you sure you want to delete user {{ user.username }}? This action cannot be undone.');"
+                                              class="inline">
+                                            <button type="submit" class="text-red-600 hover:text-red-900 font-medium">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="text-gray-400">You</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                                    No users found
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {# User Count #}
+            <div class="mt-4 text-sm text-gray-600">
+                Showing <span id="visibleCount">{{ users|length }}</span> of <span id="totalCount">{{ users|length }}</span> users
+            </div>
+
+            {# Role Descriptions #}
+            <div class="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h3 class="text-sm font-semibold text-blue-900 mb-2">Role Descriptions:</h3>
+                <ul class="text-sm text-blue-800 space-y-1">
+                    <li><strong>USER:</strong> Default role - can view content, create favorites, submit contributions for review</li>
+                    <li><strong>CONTRIBUTOR:</strong> Can submit content that is auto-approved (languages, sections, content)</li>
+                    <li><strong>ADMIN:</strong> Full access - can manage users, approve/reject contributions, delete content</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    {# Footer #}
+    <footer class="bg-indigo-900 text-white py-6 px-6 text-center shadow-lg">
+        <p>Copyright 2026 @DevRef</p>
+        <p class="text-sm text-indigo-300">Report bugs to <a href="mailto:devref@delta1312.dev">devref@delta1312.dev</a></p>
+    </footer>
+</div>
+
+<script>
+// Search functionality
+const searchInput = document.getElementById('userSearch');
+const userRows = document.querySelectorAll('.user-row');
+const visibleCountSpan = document.getElementById('visibleCount');
+const totalCount = userRows.length;
+
+searchInput.addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase().trim();
+    let visibleCount = 0;
+
+    userRows.forEach(row => {
+        const username = row.getAttribute('data-username');
+        const email = row.getAttribute('data-email');
+        const id = row.getAttribute('data-id');
+
+        if (username.includes(searchTerm) || email.includes(searchTerm) || id.includes(searchTerm)) {
+            row.style.display = '';
+            visibleCount++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+
+    visibleCountSpan.textContent = visibleCount;
+});
+</script>
+{% endblock %}

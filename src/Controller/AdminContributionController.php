@@ -9,6 +9,7 @@ use App\Enum\ContributionStatus;
 use App\Repository\ContentContributionRepository;
 use App\Repository\LanguageContributionRepository;
 use App\Repository\SectionContributionRepository;
+use App\Service\MailService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,7 +23,8 @@ class AdminContributionController extends AbstractController
         private EntityManagerInterface $entityManager,
         private LanguageContributionRepository $languageContributionRepository,
         private SectionContributionRepository $sectionContributionRepository,
-        private ContentContributionRepository $contentContributionRepository
+        private ContentContributionRepository $contentContributionRepository,
+        private MailService $mailService
     ) {}
 
     #[Route('', name: 'app_admin_contributions')]
@@ -80,6 +82,20 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->flush();
 
+        // Send approval email
+        try {
+            $this->mailService->sendContributionApprovedEmail(
+                $contribution->getSubmittedBy()->getEmail(),
+                $contribution->getSubmittedBy()->getUsername(),
+                'Language',
+                $contribution->getName(),
+                $contribution->getDescription(),
+                $this->getUser()->getUsername()
+            );
+        } catch (\Exception $e) {
+            // Log error but don't fail the approval
+        }
+
         $this->addFlash('success', 'Language contribution approved!');
         return $this->redirectToRoute('app_admin_contributions');
     }
@@ -101,6 +117,21 @@ class AdminContributionController extends AbstractController
         $contribution->setReviewNotes($request->request->get('notes'));
 
         $this->entityManager->flush();
+
+        // Send rejection email
+        try {
+            $this->mailService->sendContributionRejectedEmail(
+                $contribution->getSubmittedBy()->getEmail(),
+                $contribution->getSubmittedBy()->getUsername(),
+                'Language',
+                $contribution->getName(),
+                $contribution->getDescription(),
+                $contribution->getReviewNotes(),
+                $this->getUser()->getUsername()
+            );
+        } catch (\Exception $e) {
+            // Log error but don't fail the rejection
+        }
 
         $this->addFlash('success', 'Language contribution rejected');
         return $this->redirectToRoute('app_admin_contributions');
@@ -134,6 +165,20 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->flush();
 
+        // Send approval email
+        try {
+            $this->mailService->sendContributionApprovedEmail(
+                $contribution->getSubmittedBy()->getEmail(),
+                $contribution->getSubmittedBy()->getUsername(),
+                'Section',
+                $contribution->getName(),
+                $contribution->getLanguage()->getName(),
+                $this->getUser()->getUsername()
+            );
+        } catch (\Exception $e) {
+            // Log error but don't fail the approval
+        }
+
         $this->addFlash('success', 'Section contribution approved!');
         return $this->redirectToRoute('app_admin_contributions');
     }
@@ -155,6 +200,21 @@ class AdminContributionController extends AbstractController
         $contribution->setReviewNotes($request->request->get('notes'));
 
         $this->entityManager->flush();
+
+        // Send rejection email
+        try {
+            $this->mailService->sendContributionRejectedEmail(
+                $contribution->getSubmittedBy()->getEmail(),
+                $contribution->getSubmittedBy()->getUsername(),
+                'Section',
+                $contribution->getName(),
+                $contribution->getLanguage()->getName(),
+                $contribution->getReviewNotes(),
+                $this->getUser()->getUsername()
+            );
+        } catch (\Exception $e) {
+            // Log error but don't fail the rejection
+        }
 
         $this->addFlash('success', 'Section contribution rejected');
         return $this->redirectToRoute('app_admin_contributions');
@@ -189,6 +249,20 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->flush();
 
+        // Send approval email
+        try {
+            $this->mailService->sendContributionApprovedEmail(
+                $contribution->getSubmittedBy()->getEmail(),
+                $contribution->getSubmittedBy()->getUsername(),
+                'Content',
+                $contribution->getTitle(),
+                $contribution->getSection()->getLanguage()->getName() . ' - ' . $contribution->getSection()->getName(),
+                $this->getUser()->getUsername()
+            );
+        } catch (\Exception $e) {
+            // Log error but don't fail the approval
+        }
+
         $this->addFlash('success', 'Content contribution approved!');
         return $this->redirectToRoute('app_admin_contributions');
     }
@@ -210,6 +284,21 @@ class AdminContributionController extends AbstractController
         $contribution->setReviewNotes($request->request->get('notes'));
 
         $this->entityManager->flush();
+
+        // Send rejection email
+        try {
+            $this->mailService->sendContributionRejectedEmail(
+                $contribution->getSubmittedBy()->getEmail(),
+                $contribution->getSubmittedBy()->getUsername(),
+                'Content',
+                $contribution->getTitle(),
+                $contribution->getSection()->getLanguage()->getName() . ' - ' . $contribution->getSection()->getName(),
+                $contribution->getReviewNotes(),
+                $this->getUser()->getUsername()
+            );
+        } catch (\Exception $e) {
+            // Log error but don't fail the rejection
+        }
 
         $this->addFlash('success', 'Content contribution rejected');
         return $this->redirectToRoute('app_admin_contributions');

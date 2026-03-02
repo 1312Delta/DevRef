@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contribution Approved</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-radius: 10px 10px 0 0;
+        }
+        .content {
+            background: #f9fafb;
+            padding: 30px;
+            border: 1px solid #e5e7eb;
+            border-top: none;
+        }
+        .success-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        .contribution-box {
+            background: white;
+            border: 1px solid #d1d5db;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+            border-left: 4px solid #10b981;
+        }
+        .contribution-box h3 {
+            margin-top: 0;
+            color: #059669;
+        }
+        .button {
+            display: inline-block;
+            background: #10b981;
+            color: white;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        .footer {
+            background: #1e1b4b;
+            color: #a5b4fc;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            border-radius: 0 0 10px 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="success-icon">✅</div>
+        <h1>Contribution Approved!</h1>
+    </div>
+
+    <div class="content">
+        <p>Hello <strong>{{ username }}</strong>,</p>
+
+        <p>Great news! Your contribution has been approved and is now live on DevRef.</p>
+
+        <div class="contribution-box">
+            <h3>{{ contributionType }}</h3>
+            <p><strong>Name:</strong> {{ contributionName }}</p>
+            {% if contributionDescription %}
+                <p><strong>Description:</strong> {{ contributionDescription }}</p>
+            {% endif %}
+            {% if reviewerName %}
+                <p><strong>Reviewed by:</strong> {{ reviewerName }}</p>
+            {% endif %}
+        </div>
+
+        <p>Thank you for contributing to DevRef! Your contribution helps make our platform better for developers everywhere.</p>
+
+        <p style="text-align: center;">
+            <a href="{{ url('app_main') }}" class="button">
+                View on DevRef
+            </a>
+        </p>
+
+        <p><strong>Want to contribute more?</strong> Visit the <a href="{{ url('app_contribute') }}">Contribute</a> page to submit more content.</p>
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2026 DevRef - Developer Reference Platform</p>
+        <p>For support, contact us at devref@delta1312.dev</p>
+    </div>
+</body>
+</html>
