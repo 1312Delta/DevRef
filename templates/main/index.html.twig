@@ -10,9 +10,32 @@
     {# Search Section #}
     <section class="bg-white/80 backdrop-blur-sm py-6 px-6 border-b border-indigo-200 shadow-sm">
         <div class="container mx-auto">
-            <div class="flex gap-4 mb-4">
-                <input type="text" placeholder="Search field" class="flex-1 px-4 py-2 border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <button class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition shadow-md">Search</button>
+            <div class="relative mb-4">
+                <div class="relative">
+                    <input type="text"
+                           id="search-input"
+                           placeholder="Search languages, sections, or content..."
+                           autocomplete="off"
+                           class="w-full px-4 py-2 pr-16 border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                        <button id="search-clear" class="hidden text-gray-400 hover:text-gray-600 transition p-1" title="Clear search">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                        <div id="search-spinner" class="hidden">
+                            <svg class="animate-spin h-5 w-5 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                {# Search Results Dropdown #}
+                <div id="search-results" class="hidden absolute z-50 w-full bg-white border border-indigo-200 rounded-lg shadow-xl max-h-96 overflow-y-auto mt-1">
+                    <div id="search-results-content"></div>
+                </div>
             </div>
             {# Favorites #}
             {% if app.user and favorites is not empty %}
@@ -230,6 +253,398 @@ window.addEventListener('load', function() {
                     targetElement.classList.remove('ring-4', 'ring-yellow-300', 'ring-opacity-50');
                 }, 2000);
             }, 100);
+        }
+    }
+});
+
+// Search functionality
+const searchInput = document.getElementById('search-input');
+const searchResults = document.getElementById('search-results');
+const searchResultsContent = document.getElementById('search-results-content');
+const searchSpinner = document.getElementById('search-spinner');
+const searchClear = document.getElementById('search-clear');
+
+let searchTimeout = null;
+let currentQuery = '';
+let lastSearchResults = null;
+
+// Search history management
+const SEARCH_HISTORY_KEY = 'devref_search_history';
+const MAX_HISTORY_ITEMS = 10;
+
+function getSearchHistory() {
+    try {
+        return JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY)) || [];
+    } catch {
+        return [];
+    }
+}
+
+function addToSearchHistory(query) {
+    if (!query || query.length < 2) return;
+    let history = getSearchHistory();
+    // Remove if already exists
+    history = history.filter(h => h.toLowerCase() !== query.toLowerCase());
+    // Add to beginning
+    history.unshift(query);
+    // Keep only last N items
+    history = history.slice(0, MAX_HISTORY_ITEMS);
+    localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(history));
+}
+
+function clearSearchHistory() {
+    localStorage.removeItem(SEARCH_HISTORY_KEY);
+}
+
+function renderSearchHistory() {
+    const history = getSearchHistory();
+    if (history.length === 0) return '';
+
+    let html = `
+        <div class="border-b border-gray-100">
+            <div class="px-4 py-2 bg-gray-50 text-gray-600 font-semibold text-sm uppercase tracking-wide flex justify-between items-center">
+                <span>Recent Searches</span>
+                <button onclick="clearSearchHistory(); searchResults.classList.add('hidden');" class="text-xs text-gray-400 hover:text-red-500 transition">Clear</button>
+            </div>
+            <ul>
+    `;
+    history.forEach(query => {
+        html += `
+            <li>
+                <button onclick="searchInput.value = '${query.replace(/'/g, "\\'")}'; performSearch('${query.replace(/'/g, "\\'")}');"
+                   class="search-history-item w-full text-left flex items-center gap-3 px-4 py-2 hover:bg-gray-50 transition cursor-pointer border-b border-gray-50">
+                    <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="text-gray-700">${query}</span>
+                </button>
+            </li>
+        `;
+    });
+    html += '</ul></div>';
+    return html;
+}
+
+// Update clear button visibility
+function updateClearButton() {
+    if (searchInput.value.length > 0) {
+        searchClear.classList.remove('hidden');
+    } else {
+        searchClear.classList.add('hidden');
+    }
+}
+
+// Highlight matching text in page content
+function highlightPageContent(query) {
+    if (!query || query.length < 2) return;
+
+    // Remove existing highlights
+    document.querySelectorAll('.search-highlight').forEach(el => {
+        const parent = el.parentNode;
+        parent.replaceChild(document.createTextNode(el.textContent), el);
+        parent.normalize();
+    });
+
+    // Find content elements to highlight
+    const contentElements = document.querySelectorAll('[id^="content-"] h3, [id^="content-"] code');
+    const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escapedQuery})`, 'gi');
+
+    contentElements.forEach(el => {
+        if (el.tagName === 'CODE') {
+            // For code elements, highlight within pre
+            const text = el.innerHTML;
+            if (regex.test(text)) {
+                el.innerHTML = text.replace(regex, '<mark class="search-highlight bg-yellow-300 px-0.5 rounded">$1</mark>');
+            }
+        } else {
+            // For text elements
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+            const textNodes = [];
+            while (walker.nextNode()) textNodes.push(walker.currentNode);
+
+            textNodes.forEach(node => {
+                if (regex.test(node.textContent)) {
+                    const span = document.createElement('span');
+                    span.innerHTML = node.textContent.replace(regex, '<mark class="search-highlight bg-yellow-300 px-0.5 rounded">$1</mark>');
+                    node.parentNode.replaceChild(span, node);
+                }
+            });
+        }
+    });
+}
+
+// Restore search query from URL if present
+const urlParams = new URLSearchParams(window.location.search);
+const savedSearch = urlParams.get('search');
+if (savedSearch) {
+    searchInput.value = savedSearch;
+    updateClearButton();
+    // Highlight content on page and restore search
+    setTimeout(() => {
+        highlightPageContent(savedSearch);
+        addToSearchHistory(savedSearch);
+    }, 200);
+}
+
+function highlightText(text, query) {
+    if (!query || !text) return text;
+    const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escapedQuery})`, 'gi');
+    return text.replace(regex, '<mark class="bg-yellow-200 px-0.5 rounded">$1</mark>');
+}
+
+function buildSearchUrl(basePath, query) {
+    const encodedSearch = encodeURIComponent(query);
+    const separator = basePath.includes('?') ? '&' : '?';
+    return `${basePath}${separator}search=${encodedSearch}`;
+}
+
+function renderSearchResults(data, query) {
+    const { results, total } = data;
+
+    if (total === 0) {
+        searchResultsContent.innerHTML = `
+            <div class="p-4 text-center text-gray-500">
+                No results found for "<span class="font-medium">${query}</span>"
+            </div>
+        `;
+        return;
+    }
+
+    let html = '';
+
+    // Languages
+    if (results.languages && results.languages.length > 0) {
+        html += `
+            <div class="border-b border-gray-100">
+                <div class="px-4 py-2 bg-indigo-50 text-indigo-800 font-semibold text-sm uppercase tracking-wide">
+                    Languages (${results.languages.length})
+                </div>
+                <ul>
+        `;
+        results.languages.forEach(lang => {
+            const href = buildSearchUrl(`/?language=${lang.slug}`, query);
+            html += `
+                <li>
+                    <a href="${href}"
+                       class="search-result-item flex items-center gap-3 px-4 py-3 hover:bg-indigo-50 transition cursor-pointer border-b border-gray-50">
+                        <span class="bg-indigo-600 text-white text-xs px-2 py-1 rounded uppercase">${lang.slug.slice(0, 2)}</span>
+                        <div>
+                            <div class="font-medium text-gray-900">${highlightText(lang.name, query)}</div>
+                            ${lang.description ? `<div class="text-sm text-gray-500">${highlightText(lang.description.substring(0, 100), query)}${lang.description.length > 100 ? '...' : ''}</div>` : ''}
+                        </div>
+                    </a>
+                </li>
+            `;
+        });
+        html += '</ul></div>';
+    }
+
+    // Sections
+    if (results.sections && results.sections.length > 0) {
+        html += `
+            <div class="border-b border-gray-100">
+                <div class="px-4 py-2 bg-green-50 text-green-800 font-semibold text-sm uppercase tracking-wide">
+                    Sections (${results.sections.length})
+                </div>
+                <ul>
+        `;
+        results.sections.forEach(section => {
+            const href = buildSearchUrl(`/?language=${section.language.slug}&section=${section.slug}`, query);
+            html += `
+                <li>
+                    <a href="${href}"
+                       class="search-result-item flex items-center gap-3 px-4 py-3 hover:bg-green-50 transition cursor-pointer border-b border-gray-50">
+                        <span class="bg-green-600 text-white text-xs px-2 py-1 rounded uppercase">${section.slug.slice(0, 2)}</span>
+                        <div>
+                            <div class="font-medium text-gray-900">${highlightText(section.name, query)}</div>
+                            <div class="text-sm text-gray-500">${section.language.name}</div>
+                        </div>
+                    </a>
+                </li>
+            `;
+        });
+        html += '</ul></div>';
+    }
+
+    // Contents
+    if (results.contents && results.contents.length > 0) {
+        html += `
+            <div>
+                <div class="px-4 py-2 bg-purple-50 text-purple-800 font-semibold text-sm uppercase tracking-wide">
+                    Content (${results.contents.length})
+                </div>
+                <ul>
+        `;
+        results.contents.forEach(content => {
+            const href = buildSearchUrl(`/?language=${content.language.slug}&section=${content.section.slug}`, query) + `#content-${content.id}`;
+            html += `
+                <li>
+                    <a href="${href}"
+                       class="search-result-item flex items-center gap-3 px-4 py-3 hover:bg-purple-50 transition cursor-pointer border-b border-gray-50">
+                        <span class="bg-purple-600 text-white text-xs px-2 py-1 rounded uppercase">${content.content_type.slice(0, 2)}</span>
+                        <div>
+                            <div class="font-medium text-gray-900">${highlightText(content.title, query)}</div>
+                            <div class="text-sm text-gray-500">${content.language.name} → ${content.section.name}</div>
+                        </div>
+                    </a>
+                </li>
+            `;
+        });
+        html += '</ul>';
+    }
+
+    searchResultsContent.innerHTML = html;
+}
+
+async function performSearch(query) {
+    if (!query || query.length < 2) {
+        searchResults.classList.add('hidden');
+        lastSearchResults = null;
+        return;
+    }
+
+    currentQuery = query;
+    searchSpinner.classList.remove('hidden');
+
+    try {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&limit=15`);
+        const data = await response.json();
+
+        // Only render if this is still the current query
+        if (query === currentQuery) {
+            lastSearchResults = { data, query };
+            renderSearchResults(data, query);
+            searchResults.classList.remove('hidden');
+        }
+    } catch (error) {
+        console.error('Search error:', error);
+        searchResultsContent.innerHTML = `
+            <div class="p-4 text-center text-red-500">
+                Error performing search. Please try again.
+            </div>
+        `;
+        searchResults.classList.remove('hidden');
+        lastSearchResults = null;
+    } finally {
+        searchSpinner.classList.add('hidden');
+    }
+}
+
+function showLastResults() {
+    if (lastSearchResults && searchInput.value.trim().length >= 2) {
+        searchResults.classList.remove('hidden');
+    }
+}
+
+// Event listeners
+searchInput.addEventListener('input', function(e) {
+    const query = e.target.value.trim();
+    updateClearButton();
+
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+
+    if (query.length < 2) {
+        searchResults.classList.add('hidden');
+        return;
+    }
+
+    // Debounce search
+    searchTimeout = setTimeout(() => {
+        performSearch(query);
+    }, 300);
+});
+
+searchInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        searchResults.classList.add('hidden');
+    }
+});
+
+// Show results or history when focusing on search input
+searchInput.addEventListener('focus', function() {
+    const query = searchInput.value.trim();
+    if (query.length >= 2 && lastSearchResults) {
+        searchResults.classList.remove('hidden');
+    } else if (query.length === 0) {
+        // Show search history
+        const historyHtml = renderSearchHistory();
+        if (historyHtml) {
+            searchResultsContent.innerHTML = historyHtml;
+            searchResults.classList.remove('hidden');
+        }
+    }
+});
+
+// Clear button
+searchClear.addEventListener('click', function() {
+    searchInput.value = '';
+    searchResults.classList.add('hidden');
+    lastSearchResults = null;
+    updateClearButton();
+    searchInput.focus();
+
+    // Remove URL search param
+    const url = new URL(window.location);
+    url.searchParams.delete('search');
+    window.history.replaceState({}, '', url);
+
+    // Remove highlights from page
+    document.querySelectorAll('.search-highlight').forEach(el => {
+        const parent = el.parentNode;
+        parent.replaceChild(document.createTextNode(el.textContent), el);
+        parent.normalize();
+    });
+});
+
+// Close search results when clicking outside
+document.addEventListener('click', function(e) {
+    if (!searchInput.contains(e.target) && !searchResults.contains(e.target) && !searchClear.contains(e.target)) {
+        searchResults.classList.add('hidden');
+    }
+});
+
+// Handle clicking on search results - save to history and close dropdown
+searchResults.addEventListener('click', function(e) {
+    const resultItem = e.target.closest('.search-result-item');
+    if (resultItem) {
+        addToSearchHistory(currentQuery);
+        searchResults.classList.add('hidden');
+    }
+});
+
+// Keyboard navigation for search results
+searchInput.addEventListener('keydown', function(e) {
+    if (!searchResults.classList.contains('hidden')) {
+        const items = searchResults.querySelectorAll('.search-result-item');
+        const activeItem = searchResults.querySelector('.search-result-item.bg-indigo-100');
+        let currentIndex = Array.from(items).indexOf(activeItem);
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (activeItem) activeItem.classList.remove('bg-indigo-100');
+            currentIndex = (currentIndex + 1) % items.length;
+            items[currentIndex]?.classList.add('bg-indigo-100');
+            items[currentIndex]?.scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (activeItem) activeItem.classList.remove('bg-indigo-100');
+            currentIndex = currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
+            items[currentIndex]?.classList.add('bg-indigo-100');
+            items[currentIndex]?.scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (activeItem) {
+                searchResults.classList.add('hidden');
+                window.location.href = activeItem.getAttribute('href');
+            } else if (items.length > 0) {
+                // Select first result if none selected
+                searchResults.classList.add('hidden');
+                window.location.href = items[0].getAttribute('href');
+            }
         }
     }
 });

@@ -22,10 +22,23 @@ class ApiTokenAuthenticator extends AbstractAuthenticator
         private JwtService $jwtService
     ) {}
 
+    private const PUBLIC_API_ROUTES = [
+        '/api/search',
+    ];
+
     public function supports(Request $request): ?bool
     {
-        // Only authenticate API routes
-        return str_starts_with($request->getPathInfo(), '/api/');
+        $path = $request->getPathInfo();
+
+        // Skip authentication for public API routes
+        foreach (self::PUBLIC_API_ROUTES as $publicRoute) {
+            if (str_starts_with($path, $publicRoute)) {
+                return false;
+            }
+        }
+
+        // Only authenticate other API routes
+        return str_starts_with($path, '/api/');
     }
 
     public function authenticate(Request $request): Passport
