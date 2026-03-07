@@ -125,6 +125,28 @@ class MailService
     }
 
     /**
+     * Send email change confirmation
+     */
+    public function sendEmailChangeConfirmation(string $newEmail, string $username, string $emailChangeToken): void
+    {
+        $email = (new TemplatedEmail())
+            ->from(new Address($this->fromAddress, $this->fromName))
+            ->to($newEmail)
+            ->subject('Confirm your email change on DevRef')
+            ->htmlTemplate('emails/email_change.html.twig')
+            ->context([
+                'username' => $username,
+                'emailChangeToken' => $emailChangeToken,
+            ]);
+
+        try {
+            $this->mailer->send($email);
+        } catch (TransportExceptionInterface $e) {
+            throw new \RuntimeException('Failed to send email change confirmation: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Send generic email
      */
     public function sendEmail(

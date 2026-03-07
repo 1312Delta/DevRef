@@ -60,6 +60,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $resetPasswordTokenExpiresAt = null;
 
+    #[ORM\Column(length: 180, nullable: true)]
+    private ?string $pendingEmail = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $emailChangeToken = null;
+
     public function __construct()
     {
         $this->favorites = new ArrayCollection();
@@ -272,5 +278,34 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
 
         return $this->resetPasswordTokenExpiresAt > new \DateTimeImmutable();
+    }
+
+    public function getPendingEmail(): ?string
+    {
+        return $this->pendingEmail;
+    }
+
+    public function setPendingEmail(?string $pendingEmail): static
+    {
+        $this->pendingEmail = $pendingEmail;
+
+        return $this;
+    }
+
+    public function getEmailChangeToken(): ?string
+    {
+        return $this->emailChangeToken;
+    }
+
+    public function setEmailChangeToken(?string $emailChangeToken): static
+    {
+        $this->emailChangeToken = $emailChangeToken;
+
+        return $this;
+    }
+
+    public function generateEmailChangeToken(): void
+    {
+        $this->emailChangeToken = bin2hex(random_bytes(32));
     }
 }
