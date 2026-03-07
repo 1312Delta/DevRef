@@ -1,0 +1,46 @@
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile
+docker-compose*.yml
+docker/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment files (use env vars instead)
+.env.local
+.env.*.local
+
+# Development dependencies and cache
+var/cache/*
+var/log/*
+var/share/*
+!var/.gitkeep
+
+# Vendor (will be installed in container)
+vendor/
+
+# Node (not used but just in case)
+node_modules/
+
+# Tests
+tests/
+phpunit.xml
+.phpunit.result.cache
+
+# Documentation
+*.md
+!README.md
+
+# SQL dumps
+*.sql
+
+# Misc
+.DS_Store
+Thumbs.db
