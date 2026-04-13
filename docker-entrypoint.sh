@@ -1,6 +1,14 @@
 #!/bin/bash
 set -e
 
+# Production safety checks
+if [ "$APP_ENV" = "prod" ]; then
+    if [ -z "$APP_SECRET" ]; then
+        echo "FATAL: APP_SECRET must be set when APP_ENV=prod" >&2
+        exit 1
+    fi
+fi
+
 # Wait for database to be ready (if DATABASE_URL is set)
 if [ -n "$DATABASE_URL" ]; then
     echo "Waiting for database connection..."
@@ -44,6 +52,10 @@ fi
 # Run database migrations
 echo "Running database migrations..."
 php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration || true
+
+# Ensure messenger transport tables exist (doctrine transport auto_setup=0 → we create once)
+echo "Ensuring messenger transport..."
+php bin/console messenger:setup-transports --no-interaction || true
 
 # Copy public files to volume (for nginx to serve)
 # This includes pre-compiled assets from the Docker image build
