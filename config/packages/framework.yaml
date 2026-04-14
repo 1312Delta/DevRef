@@ -3,7 +3,17 @@ framework:
     secret: '%env(APP_SECRET)%'
 
     # Note that the session will be started ONLY if you read or write from it.
-    session: true
+    session:
+        cookie_secure: auto
+        cookie_samesite: lax
+
+    http_method_override: false
+    handle_all_throwables: true
+
+    # Behind a reverse proxy/CDN? Set TRUSTED_PROXIES="127.0.0.1,REMOTE_ADDR"
+    # or an explicit list (e.g. Cloudflare ranges). Leave empty when running directly.
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-prefix']
 
     #esi: true
     #fragments: true
