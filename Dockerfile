@@ -33,7 +33,9 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
         zip \
         intl \
         opcache \
-        mbstring
+        mbstring \
+    && pecl install apcu \
+    && docker-php-ext-enable apcu
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -44,8 +46,8 @@ WORKDIR /var/www/html
 # Copy composer files first for better caching
 COPY composer.json composer.lock ./
 
-# Install dependencies (production)
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
+# Install prod dependencies (skip scripts until source is present)
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-progress
 
 # Copy application files
 COPY . .
@@ -54,8 +56,8 @@ COPY . .
 RUN chmod -R 755 /var/www/html \
     && find /var/www/html -type f -exec chmod 644 {} \;
 
-# Generate autoloader and run post-install scripts
-RUN composer dump-autoload --optimize \
+# Generate authoritative classmap autoloader (no filesystem lookup at runtime) + APCu cache
+RUN composer dump-autoload --classmap-authoritative --no-dev --apcu \
     && composer run-script post-install-cmd --no-interaction || true
 
 # Create required directories and set proper ownership
@@ -93,10 +95,19 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 # OPcache configuration
 RUN echo "opcache.enable=1" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
     && echo "opcache.memory_consumption=256" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
-    && echo "opcache.interned_strings_buffer=16" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
+    && echo "opcache.interned_strings_buffer=32" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
     && echo "opcache.max_accelerated_files=20000" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
     && echo "opcache.validate_timestamps=0" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
-    && echo "opcache.enable_cli=1" >> "$PHP_INI_DIR/conf.d/opcache.ini"
+    && echo "opcache.enable_cli=1" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
+    && echo "opcache.jit_buffer_size=128M" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
+    && echo "opcache.jit=tracing" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
+    && echo "realpath_cache_size=4096K" >> "$PHP_INI_DIR/conf.d/opcache.ini" \
+    && echo "realpath_cache_ttl=600" >> "$PHP_INI_DIR/conf.d/opcache.ini"
+
+# APCu configuration (used by Doctrine/Symfony metadata cache + composer autoloader)
+RUN echo "apc.enable=1" >> "$PHP_INI_DIR/conf.d/apcu.ini" \
+    && echo "apc.enable_cli=1" >> "$PHP_INI_DIR/conf.d/apcu.ini" \
+    && echo "apc.shm_size=64M" >> "$PHP_INI_DIR/conf.d/apcu.ini"
 
 # Upload size configuration
 RUN echo "upload_max_filesize=10M" >> "$PHP_INI_DIR/conf.d/uploads.ini" \
