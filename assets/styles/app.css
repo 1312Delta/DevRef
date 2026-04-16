@@ -134,9 +134,29 @@ body {
 
 /* Indigo text for dark mode */
 :root.dark .text-indigo-900 { color: #c7d2fe !important; }
-:root.dark .text-indigo-800 { color: #a5b4fc !important; }
+:root.dark .text-indigo-800 { color: #c7d2fe !important; }
 :root.dark .text-indigo-700 { color: #a5b4fc !important; }
 :root.dark .text-indigo-600 { color: #818cf8 !important; }
+
+/* Badge text colors in dark mode — keep contrast against *-100 bgs that get remapped darker */
+:root.dark .text-yellow-800 { color: #fde68a !important; }
+:root.dark .text-yellow-900 { color: #fef3c7 !important; }
+:root.dark .text-green-800 { color: #a7f3d0 !important; }
+:root.dark .text-green-900 { color: #d1fae5 !important; }
+:root.dark .text-red-800 { color: #fecaca !important; }
+:root.dark .text-red-900 { color: #fee2e2 !important; }
+:root.dark .text-blue-800 { color: #bfdbfe !important; }
+:root.dark .text-blue-900 { color: #dbeafe !important; }
+:root.dark .text-purple-800 { color: #e9d5ff !important; }
+:root.dark .text-purple-900 { color: #f3e8ff !important; }
+:root.dark .text-gray-700 { color: #e5e7eb !important; }
+
+/* Hover variants for badge buttons */
+:root.dark .hover\:bg-yellow-200:hover { background-color: #a16207 !important; }
+:root.dark .hover\:bg-green-200:hover { background-color: #047857 !important; }
+:root.dark .hover\:bg-red-200:hover { background-color: #b91c1c !important; }
+:root.dark .hover\:bg-blue-200:hover { background-color: #1d4ed8 !important; }
+:root.dark .hover\:bg-gray-200:hover { background-color: #4b5563 !important; }
 
 /* Border overrides */
 :root.dark .border-gray-50 { border-color: #374151 !important; }
