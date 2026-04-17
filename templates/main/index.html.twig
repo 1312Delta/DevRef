@@ -94,7 +94,7 @@
                             <div class="mb-6">
                                 <h2 class="text-2xl font-bold text-indigo-900 mb-4">{{ selectedLanguage.name }}</h2>
                                 {% if selectedLanguage.description %}
-                                    <p class="text-gray-600 mb-6">{{ selectedLanguage.description }}</p>
+                                    <p class="text-gray-600 dark:text-gray-300 mb-6 whitespace-pre-line">{{ selectedLanguage.description|nl2br }}</p>
                                 {% endif %}
                             </div>
 
