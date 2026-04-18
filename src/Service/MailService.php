@@ -69,7 +69,8 @@ class MailService
         string $contributionType,
         string $contributionName,
         ?string $contributionDescription = null,
-        ?string $reviewerName = null
+        ?string $reviewerName = null,
+        ?string $contributionUrl = null
     ): void {
         $emailMessage = (new TemplatedEmail())
             ->from(new Address($this->fromAddress, $this->fromName))
@@ -82,6 +83,7 @@ class MailService
                 'contributionName' => $contributionName,
                 'contributionDescription' => $contributionDescription,
                 'reviewerName' => $reviewerName,
+                'contributionUrl' => $contributionUrl,
             ]);
 
         try {

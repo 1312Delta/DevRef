@@ -11,10 +11,12 @@ use App\Repository\LanguageContributionRepository;
 use App\Repository\SectionContributionRepository;
 use App\Service\MailService;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 #[Route('/admin/contributions')]
 class AdminContributionController extends AbstractController
@@ -24,7 +26,9 @@ class AdminContributionController extends AbstractController
         private LanguageContributionRepository $languageContributionRepository,
         private SectionContributionRepository $sectionContributionRepository,
         private ContentContributionRepository $contentContributionRepository,
-        private MailService $mailService
+        private MailService $mailService,
+        private UrlGeneratorInterface $urlGenerator,
+        private LoggerInterface $logger
     ) {}
 
     #[Route('', name: 'app_admin_contributions')]
@@ -65,7 +69,6 @@ class AdminContributionController extends AbstractController
             return $this->redirectToRoute('app_admin_contributions');
         }
 
-        // Create actual Language entity
         $language = new Language();
         $language->setName($contribution->getName());
         $language->setSlug($contribution->getSlug());
@@ -74,7 +77,6 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->persist($language);
 
-        // Update contribution status
         $contribution->setStatus(ContributionStatus::Approved);
         $contribution->setReviewedBy($this->getUser());
         $contribution->setReviewedAt(new \DateTimeImmutable());
@@ -82,7 +84,12 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->flush();
 
-        // Send approval email
+        $url = $this->urlGenerator->generate(
+            'app_main',
+            ['language' => $language->getSlug()],
+            UrlGeneratorInterface::ABSOLUTE_URL
+        );
+
         try {
             $this->mailService->sendContributionApprovedEmail(
                 $contribution->getSubmittedBy()->getEmail(),
@@ -90,10 +97,11 @@ class AdminContributionController extends AbstractController
                 'Language',
                 $contribution->getName(),
                 $contribution->getDescription(),
-                $this->getUser()->getUsername()
+                $this->getUser()->getUsername(),
+                $url
             );
         } catch (\Exception $e) {
-            // Log error but don't fail the approval
+            $this->logger->error('Failed to send approval email', ['exception' => $e]);
         }
 
         $this->addFlash('success', 'Language contribution approved!');
@@ -118,7 +126,6 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->flush();
 
-        // Send rejection email
         try {
             $this->mailService->sendContributionRejectedEmail(
                 $contribution->getSubmittedBy()->getEmail(),
@@ -130,7 +137,7 @@ class AdminContributionController extends AbstractController
                 $this->getUser()->getUsername()
             );
         } catch (\Exception $e) {
-            // Log error but don't fail the rejection
+            $this->logger->error('Failed to send rejection email', ['exception' => $e]);
         }
 
         $this->addFlash('success', 'Language contribution rejected');
@@ -148,7 +155,6 @@ class AdminContributionController extends AbstractController
             return $this->redirectToRoute('app_admin_contributions');
         }
 
-        // Create actual Section entity
         $section = new Section();
         $section->setName($contribution->getName());
         $section->setSlug($contribution->getSlug());
@@ -157,7 +163,6 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->persist($section);
 
-        // Update contribution status
         $contribution->setStatus(ContributionStatus::Approved);
         $contribution->setReviewedBy($this->getUser());
         $contribution->setReviewedAt(new \DateTimeImmutable());
@@ -165,7 +170,15 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->flush();
 
-        // Send approval email
+        $url = $this->urlGenerator->generate(
+            'app_main',
+            [
+                'language' => $section->getLanguage()->getSlug(),
+                'section'  => $section->getSlug(),
+            ],
+            UrlGeneratorInterface::ABSOLUTE_URL
+        );
+
         try {
             $this->mailService->sendContributionApprovedEmail(
                 $contribution->getSubmittedBy()->getEmail(),
@@ -173,10 +186,11 @@ class AdminContributionController extends AbstractController
                 'Section',
                 $contribution->getName(),
                 $contribution->getLanguage()->getName(),
-                $this->getUser()->getUsername()
+                $this->getUser()->getUsername(),
+                $url
             );
         } catch (\Exception $e) {
-            // Log error but don't fail the approval
+            $this->logger->error('Failed to send approval email', ['exception' => $e]);
         }
 
         $this->addFlash('success', 'Section contribution approved!');
@@ -201,7 +215,6 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->flush();
 
-        // Send rejection email
         try {
             $this->mailService->sendContributionRejectedEmail(
                 $contribution->getSubmittedBy()->getEmail(),
@@ -213,7 +226,7 @@ class AdminContributionController extends AbstractController
                 $this->getUser()->getUsername()
             );
         } catch (\Exception $e) {
-            // Log error but don't fail the rejection
+            $this->logger->error('Failed to send rejection email', ['exception' => $e]);
         }
 
         $this->addFlash('success', 'Section contribution rejected');
@@ -231,7 +244,6 @@ class AdminContributionController extends AbstractController
             return $this->redirectToRoute('app_admin_contributions');
         }
 
-        // Create actual Content entity
         $content = new Content();
         $content->setTitle($contribution->getTitle());
         $content->setType($contribution->getType());
@@ -241,7 +253,6 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->persist($content);
 
-        // Update contribution status
         $contribution->setStatus(ContributionStatus::Approved);
         $contribution->setReviewedBy($this->getUser());
         $contribution->setReviewedAt(new \DateTimeImmutable());
@@ -249,7 +260,15 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->flush();
 
-        // Send approval email
+        $url = $this->urlGenerator->generate(
+            'app_main',
+            [
+                'language' => $content->getSection()->getLanguage()->getSlug(),
+                'section'  => $content->getSection()->getSlug(),
+            ],
+            UrlGeneratorInterface::ABSOLUTE_URL
+        ) . '#content-' . $content->getId();
+
         try {
             $this->mailService->sendContributionApprovedEmail(
                 $contribution->getSubmittedBy()->getEmail(),
@@ -257,10 +276,11 @@ class AdminContributionController extends AbstractController
                 'Content',
                 $contribution->getTitle(),
                 $contribution->getSection()->getLanguage()->getName() . ' - ' . $contribution->getSection()->getName(),
-                $this->getUser()->getUsername()
+                $this->getUser()->getUsername(),
+                $url
             );
         } catch (\Exception $e) {
-            // Log error but don't fail the approval
+            $this->logger->error('Failed to send approval email', ['exception' => $e]);
         }
 
         $this->addFlash('success', 'Content contribution approved!');
@@ -285,7 +305,6 @@ class AdminContributionController extends AbstractController
 
         $this->entityManager->flush();
 
-        // Send rejection email
         try {
             $this->mailService->sendContributionRejectedEmail(
                 $contribution->getSubmittedBy()->getEmail(),
@@ -297,7 +316,7 @@ class AdminContributionController extends AbstractController
                 $this->getUser()->getUsername()
             );
         } catch (\Exception $e) {
-            // Log error but don't fail the rejection
+            $this->logger->error('Failed to send rejection email', ['exception' => $e]);
         }
 
         $this->addFlash('success', 'Content contribution rejected');

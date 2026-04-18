@@ -87,8 +87,8 @@
         <p>Thank you for contributing to DevRef! Your contribution helps make our platform better for developers everywhere.</p>
 
         <p style="text-align: center;">
-            <a href="{{ url('app_main') }}" class="button">
-                View on DevRef
+            <a href="{{ contributionUrl|default(url('app_main')) }}" class="button">
+                View Your Contribution
             </a>
         </p>
 
