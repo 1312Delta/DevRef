@@ -1,0 +1,57 @@
+{% extends 'admin/manage/_layout.html.twig' %}
+
+{% block title %}Admin - Manage Tags - DevRef{% endblock %}
+{% block page_title %}Manage Tags{% endblock %}
+
+{% block manage_content %}
+<div class="bg-white rounded-lg shadow-lg p-6 mb-6" x-data="{ editing: null }">
+    <h2 class="text-xl font-semibold text-indigo-900 mb-4">Add / Edit Tag</h2>
+    <form method="POST" action="{{ path('app_admin_manage_tag_save') }}" class="space-y-4">
+        <input type="hidden" name="id" x-bind:value="editing ? editing.id : ''">
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                <input type="text" name="name" required x-bind:value="editing ? editing.name : ''"
+                       class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+                <input type="text" name="slug" x-bind:value="editing ? editing.slug : ''" pattern="[a-z0-9-]*"
+                       class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="bg-indigo-600 text-white px-5 py-2 rounded hover:bg-indigo-700 transition">
+                <span x-text="editing ? 'Save changes' : 'Create tag'"></span>
+            </button>
+            <button type="reset" x-show="editing" @click="editing = null"
+                    class="bg-gray-200 text-gray-700 px-5 py-2 rounded hover:bg-gray-300 transition">
+                Cancel edit
+            </button>
+        </div>
+    </form>
+
+    <div class="mt-8">
+        <h3 class="text-lg font-semibold text-indigo-900 mb-3">Existing Tags ({{ tags|length }})</h3>
+        {% if tags is empty %}
+            <p class="text-gray-500">No tags yet.</p>
+        {% else %}
+            <div class="flex flex-wrap gap-2">
+                {% for tag in tags %}
+                    <div class="bg-gray-100 text-gray-800 rounded-full px-3 py-1 text-sm flex items-center gap-2">
+                        <span>{{ tag.name }} <span class="text-gray-500 text-xs">({{ tag.contents|length }})</span></span>
+                        <button type="button"
+                                @click='editing = {{ {id: tag.id, name: tag.name, slug: tag.slug}|json_encode|e("html_attr") }}'
+                                class="text-indigo-600 hover:text-indigo-800 font-medium text-xs">edit</button>
+                        <form method="POST" action="{{ path('app_admin_manage_tag_delete', {id: tag.id}) }}"
+                              onsubmit="return confirm('Delete {{ tag.name|e('js') }}?');"
+                              class="inline">
+                            <button type="submit" class="text-red-600 hover:text-red-800 font-medium text-xs">×</button>
+                        </form>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
