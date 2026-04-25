@@ -49,9 +49,17 @@ if [ "$APP_ENV" = "prod" ]; then
     php bin/console cache:warmup --env=prod || true
 fi
 
-# Run database migrations
-echo "Running database migrations..."
-php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration || true
+# Run database migrations (only if not running as worker)
+# Workers should NOT run migrations - only the main app container should
+case "$*" in
+    *"messenger:consume"*)
+        echo "Skipping migrations for worker..."
+        ;;
+    *)
+        echo "Running database migrations..."
+        php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration || true
+        ;;
+esac
 
 # Ensure messenger transport tables exist (doctrine transport auto_setup=0 → we create once)
 echo "Ensuring messenger transport..."

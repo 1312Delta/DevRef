@@ -10,7 +10,7 @@ services:
       MAILER_DSN: ${MAILER_DSN}
       MAILER_FROM_ADDRESS: ${MAILER_FROM_ADDRESS}
       MAILER_FROM_NAME: ${MAILER_FROM_NAME:-DevRef}
-      MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0}
+      MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0&queue_name=async}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,REMOTE_ADDR}
     volumes:
@@ -33,7 +33,7 @@ services:
     image: delta1312/devref:latest
     container_name: devref-worker
     restart: unless-stopped
-    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=256M", "-vv"]
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=256M", "--sleep=5", "--bus=messenger.bus.default", "-vv"]
     environment:
       APP_ENV: ${APP_ENV:-prod}
       APP_SECRET: ${APP_SECRET}
@@ -41,7 +41,7 @@ services:
       MAILER_DSN: ${MAILER_DSN}
       MAILER_FROM_ADDRESS: ${MAILER_FROM_ADDRESS}
       MAILER_FROM_NAME: ${MAILER_FROM_NAME:-DevRef}
-      MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0}
+      MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0&queue_name=async}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,REMOTE_ADDR}
     volumes:
