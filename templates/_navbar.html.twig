@@ -11,6 +11,7 @@
             {% if app.user %}
                 <a href="{{ path('app_profile') }}" class="border border-white px-4 py-1 rounded hover:bg-white hover:text-indigo-900 transition">Profile</a>
                 <a href="{{ path('app_contribute') }}" class="border border-white px-4 py-1 rounded hover:bg-white hover:text-indigo-900 transition">Contribute</a>
+                <a href="/api/doc" target="_blank" class="border border-white px-4 py-1 rounded hover:bg-white hover:text-indigo-900 transition">API Docs</a>
                 {% if is_granted('ROLE_ADMIN') %}
                     <div class="relative" x-data="{ adminOpen: false }">
                         <button @click="adminOpen = !adminOpen" class="border border-white px-4 py-1 rounded hover:bg-white hover:text-indigo-900 transition flex items-center gap-1">
@@ -138,6 +139,7 @@
         {% if app.user %}
             <a href="{{ path('app_profile') }}" class="block px-4 py-2 rounded hover:bg-indigo-700 transition">Profile</a>
             <a href="{{ path('app_contribute') }}" class="block px-4 py-2 rounded hover:bg-indigo-700 transition">Contribute</a>
+            <a href="/api/doc" target="_blank" class="block px-4 py-2 rounded hover:bg-indigo-700 transition">API Docs</a>
             {% if is_granted('ROLE_ADMIN') %}
                 <div class="pt-2 mt-2 border-t border-indigo-700">
                     <p class="px-4 pb-1 text-xs uppercase tracking-wider text-indigo-300">Admin</p>

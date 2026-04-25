@@ -13,8 +13,10 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use OpenApi\Attributes as OA;
 
 #[Route('/api/languages/{languageId}/content')]
+#[OA\Tag(name: 'Content')]
 class ContentController extends AbstractController
 {
     public function __construct(
@@ -25,6 +27,17 @@ class ContentController extends AbstractController
     ) {}
 
     #[Route('', name: 'api_content_index', methods: ['GET'])]
+    #[OA\Get(
+        summary: 'Get all content for a language',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'section_id', in: 'query', required: false, description: 'Filter by section ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Successful response'),
+            new OA\Response(response: 404, description: 'Language or section not found')
+        ]
+    )]
     public function index(int $languageId, Request $request): JsonResponse
     {
         $language = $this->languageRepository->find($languageId);
@@ -69,6 +82,17 @@ class ContentController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_content_show', methods: ['GET'])]
+    #[OA\Get(
+        summary: 'Get a specific content',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'Content ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Successful response'),
+            new OA\Response(response: 404, description: 'Not found')
+        ]
+    )]
     public function show(int $languageId, int $id): JsonResponse
     {
         $language = $this->languageRepository->find($languageId);
@@ -87,9 +111,33 @@ class ContentController extends AbstractController
     }
 
     #[Route('', name: 'api_content_create', methods: ['POST'])]
+    #[OA\Post(
+        summary: 'Create new content',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['title', 'section_id', 'type'],
+                properties: [
+                    new OA\Property(property: 'title', type: 'string', example: 'Variable Declaration'),
+                    new OA\Property(property: 'section_id', type: 'integer', example: 1),
+                    new OA\Property(property: 'type', type: 'string', enum: ['syntax', 'example', 'best_practice', 'gotcha'], example: 'syntax'),
+                    new OA\Property(property: 'code_example', type: 'string', nullable: true, example: 'let x = 42;'),
+                    new OA\Property(property: 'sort_order', type: 'integer', example: 0),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: 'Content created'),
+            new OA\Response(response: 400, description: 'Invalid input'),
+            new OA\Response(response: 403, description: 'Forbidden - requires ROLE_CONTRIBUTOR'),
+            new OA\Response(response: 404, description: 'Language or section not found')
+        ]
+    )]
     public function create(int $languageId, Request $request): JsonResponse
     {
-        // Only contributors and admins can create
         $this->denyAccessUnlessGranted('ROLE_CONTRIBUTOR');
 
         $language = $this->languageRepository->find($languageId);
@@ -136,9 +184,32 @@ class ContentController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_content_update', methods: ['PUT', 'PATCH'])]
+    #[OA\Put(
+        summary: 'Update content',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'Content ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        requestBody: new OA\RequestBody(
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'title', type: 'string'),
+                    new OA\Property(property: 'section_id', type: 'integer'),
+                    new OA\Property(property: 'type', type: 'string', enum: ['syntax', 'example', 'best_practice', 'gotcha']),
+                    new OA\Property(property: 'code_example', type: 'string', nullable: true),
+                    new OA\Property(property: 'sort_order', type: 'integer'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Content updated'),
+            new OA\Response(response: 400, description: 'Invalid input'),
+            new OA\Response(response: 403, description: 'Forbidden - requires ROLE_CONTRIBUTOR'),
+            new OA\Response(response: 404, description: 'Not found')
+        ]
+    )]
     public function update(int $languageId, int $id, Request $request): JsonResponse
     {
-        // Only contributors and admins can update
         $this->denyAccessUnlessGranted('ROLE_CONTRIBUTOR');
 
         $language = $this->languageRepository->find($languageId);
@@ -191,9 +262,20 @@ class ContentController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_content_delete', methods: ['DELETE'])]
+    #[OA\Delete(
+        summary: 'Delete content',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'Content ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Content deleted'),
+            new OA\Response(response: 403, description: 'Forbidden - requires ROLE_ADMIN'),
+            new OA\Response(response: 404, description: 'Not found')
+        ]
+    )]
     public function delete(int $languageId, int $id): JsonResponse
     {
-        // Only admins can delete
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
 
         $language = $this->languageRepository->find($languageId);

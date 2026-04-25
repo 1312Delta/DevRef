@@ -11,8 +11,10 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use OpenApi\Attributes as OA;
 
 #[Route('/api/languages/{languageId}/sections')]
+#[OA\Tag(name: 'Sections')]
 class SectionController extends AbstractController
 {
     public function __construct(
@@ -22,6 +24,16 @@ class SectionController extends AbstractController
     ) {}
 
     #[Route('', name: 'api_sections_index', methods: ['GET'])]
+    #[OA\Get(
+        summary: 'Get all sections for a language',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Successful response'),
+            new OA\Response(response: 404, description: 'Language not found')
+        ]
+    )]
     public function index(int $languageId): JsonResponse
     {
         $language = $this->languageRepository->find($languageId);
@@ -43,6 +55,17 @@ class SectionController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_sections_show', methods: ['GET'])]
+    #[OA\Get(
+        summary: 'Get a specific section',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'Section ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Successful response'),
+            new OA\Response(response: 404, description: 'Not found')
+        ]
+    )]
     public function show(int $languageId, int $id): JsonResponse
     {
         $language = $this->languageRepository->find($languageId);
@@ -64,9 +87,31 @@ class SectionController extends AbstractController
     }
 
     #[Route('', name: 'api_sections_create', methods: ['POST'])]
+    #[OA\Post(
+        summary: 'Create a new section',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['name', 'slug'],
+                properties: [
+                    new OA\Property(property: 'name', type: 'string', example: 'Basics'),
+                    new OA\Property(property: 'slug', type: 'string', example: 'basics'),
+                    new OA\Property(property: 'sort_order', type: 'integer', example: 0),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: 'Section created'),
+            new OA\Response(response: 400, description: 'Invalid input'),
+            new OA\Response(response: 403, description: 'Forbidden - requires ROLE_CONTRIBUTOR'),
+            new OA\Response(response: 404, description: 'Language not found')
+        ]
+    )]
     public function create(int $languageId, Request $request): JsonResponse
     {
-        // Only contributors and admins can create
         $this->denyAccessUnlessGranted('ROLE_CONTRIBUTOR');
 
         $language = $this->languageRepository->find($languageId);
@@ -97,9 +142,29 @@ class SectionController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_sections_update', methods: ['PUT', 'PATCH'])]
+    #[OA\Put(
+        summary: 'Update a section',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'Section ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        requestBody: new OA\RequestBody(
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'name', type: 'string'),
+                    new OA\Property(property: 'slug', type: 'string'),
+                    new OA\Property(property: 'sort_order', type: 'integer'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Section updated'),
+            new OA\Response(response: 403, description: 'Forbidden - requires ROLE_CONTRIBUTOR'),
+            new OA\Response(response: 404, description: 'Not found')
+        ]
+    )]
     public function update(int $languageId, int $id, Request $request): JsonResponse
     {
-        // Only contributors and admins can update
         $this->denyAccessUnlessGranted('ROLE_CONTRIBUTOR');
 
         $language = $this->languageRepository->find($languageId);
@@ -135,9 +200,20 @@ class SectionController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_sections_delete', methods: ['DELETE'])]
+    #[OA\Delete(
+        summary: 'Delete a section',
+        parameters: [
+            new OA\Parameter(name: 'languageId', in: 'path', required: true, description: 'Language ID', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'Section ID', schema: new OA\Schema(type: 'integer'))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Section deleted'),
+            new OA\Response(response: 403, description: 'Forbidden - requires ROLE_ADMIN'),
+            new OA\Response(response: 404, description: 'Not found')
+        ]
+    )]
     public function delete(int $languageId, int $id): JsonResponse
     {
-        // Only admins can delete
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
 
         $language = $this->languageRepository->find($languageId);

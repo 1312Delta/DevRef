@@ -111,6 +111,14 @@ configs:
 
           client_max_body_size 12M;
 
+          # Serve assets directory as static files
+          location /assets/ {
+              try_files $uri =404;
+              expires 1y;
+              add_header Cache-Control "public, immutable";
+              access_log off;
+          }
+
           location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$$ {
               expires 1y;
               add_header Cache-Control "public, immutable";

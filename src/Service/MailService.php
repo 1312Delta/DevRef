@@ -15,9 +15,6 @@ class MailService
         private string $fromName
     ) {}
 
-    /**
-     * Send email verification
-     */
     public function sendVerificationEmail(string $email, string $username, string $verificationToken): void
     {
         $email = (new TemplatedEmail())
@@ -33,14 +30,10 @@ class MailService
         try {
             $this->mailer->send($email);
         } catch (TransportExceptionInterface $e) {
-            // Log the error or handle it appropriately
             throw new \RuntimeException('Failed to send verification email: ' . $e->getMessage());
         }
     }
 
-    /**
-     * Send password reset email
-     */
     public function sendPasswordResetEmail(string $email, string $username, string $resetToken): void
     {
         $email = (new TemplatedEmail())
@@ -60,9 +53,6 @@ class MailService
         }
     }
 
-    /**
-     * Send contribution approved email
-     */
     public function sendContributionApprovedEmail(
         string $email,
         string $username,
@@ -93,9 +83,6 @@ class MailService
         }
     }
 
-    /**
-     * Send contribution rejected email
-     */
     public function sendContributionRejectedEmail(
         string $email,
         string $username,
@@ -126,9 +113,6 @@ class MailService
         }
     }
 
-    /**
-     * Send email change confirmation
-     */
     public function sendEmailChangeConfirmation(string $newEmail, string $username, string $emailChangeToken): void
     {
         $email = (new TemplatedEmail())
@@ -148,9 +132,6 @@ class MailService
         }
     }
 
-    /**
-     * Send generic email
-     */
     public function sendEmail(
         string $to,
         string $subject,

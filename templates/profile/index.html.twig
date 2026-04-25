@@ -76,7 +76,7 @@
                                 <div class="flex gap-2 flex-wrap">
                                     {% for role in user.roles %}
                                         <span class="px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-sm">
-                                            {{ role }}
+                                            {{ role|replace({'ROLE_': ''}) }}
                                         </span>
                                     {% endfor %}
                                 </div>

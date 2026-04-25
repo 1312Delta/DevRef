@@ -10,8 +10,10 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use OpenApi\Attributes as OA;
 
 #[Route('/api')]
+#[OA\Tag(name: 'Search')]
 class SearchController extends AbstractController
 {
     public function __construct(
@@ -21,6 +23,36 @@ class SearchController extends AbstractController
     ) {}
 
     #[Route('/search', name: 'api_search', methods: ['GET'])]
+    #[OA\Get(
+        summary: 'Search across languages, sections, and content',
+        description: 'Performs a fuzzy search across all resources. Supports filtering by type.',
+        parameters: [
+            new OA\Parameter(name: 'q', in: 'query', required: true, description: 'Search query (min 2 characters)', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'type', in: 'query', required: false, description: 'Filter by type: language, section, content', schema: new OA\Schema(type: 'string', enum: ['language', 'section', 'content'])),
+            new OA\Parameter(name: 'limit', in: 'query', required: false, description: 'Max results per type (default: 30, max: 100)', schema: new OA\Schema(type: 'integer', default: 30)),
+            new OA\Parameter(name: 'fuzzy', in: 'query', required: false, description: 'Enable fuzzy matching (default: 1)', schema: new OA\Schema(type: 'string', default: '1')),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful search',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'query', type: 'string'),
+                        new OA\Property(property: 'type', type: 'string', nullable: true),
+                        new OA\Property(property: 'total', type: 'integer'),
+                        new OA\Property(property: 'results', properties: [
+                            new OA\Property(property: 'languages', type: 'array', items: new OA\Items(type: 'object')),
+                            new OA\Property(property: 'sections', type: 'array', items: new OA\Items(type: 'object')),
+                            new OA\Property(property: 'contents', type: 'array', items: new OA\Items(type: 'object')),
+                        ], type: 'object'),
+                    ],
+                    type: 'object'
+                )
+            ),
+            new OA\Response(response: 400, description: 'Invalid query')
+        ]
+    )]
     public function search(Request $request): JsonResponse
     {
         $query = $request->query->get('q');
@@ -63,10 +95,6 @@ class SearchController extends AbstractController
         ]);
     }
 
-    /**
-     * Generate fuzzy search pattern using SQL LIKE with wildcards between characters
-     * This allows matching with missing/extra characters
-     */
     private function generateFuzzyPattern(string $query): string
     {
         $chars = mb_str_split(strtolower($query));
@@ -74,9 +102,6 @@ class SearchController extends AbstractController
         return '%' . implode('%', $chars) . '%';
     }
 
-    /**
-     * Build fuzzy search conditions for a query builder
-     */
     private function addFuzzyConditions($qb, string $query, array $fields, string $alias): void
     {
         $fuzzyPattern = $this->generateFuzzyPattern($query);

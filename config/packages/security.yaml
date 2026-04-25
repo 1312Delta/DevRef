@@ -56,8 +56,9 @@ security:
         - { path: ^/forgot-password, roles: PUBLIC_ACCESS }
         - { path: ^/reset-password, roles: PUBLIC_ACCESS }
 
-        # Public API routes (search is read-only and safe to expose)
+        # Public API routes (search and docs are read-only and safe to expose)
         - { path: ^/api/search, roles: PUBLIC_ACCESS }
+        - { path: ^/api/doc, roles: PUBLIC_ACCESS }
 
         # API routes - require authentication via API token
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
