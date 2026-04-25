@@ -8,11 +8,11 @@
     {% include '_navbar.html.twig' %}
 
     {# Main Content #}
-    <main class="flex-1 py-8 px-6">
+    <main class="flex-1 py-6 sm:py-8 px-3 sm:px-6">
         <div class="container mx-auto max-w-6xl">
-            <div class="flex items-center justify-between mb-6">
-                <h1 class="text-3xl font-bold text-indigo-900">Review Pending Contributions</h1>
-                <a href="{{ path('app_admin_users') }}" class="text-indigo-600 hover:text-indigo-800 flex items-center gap-2">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+                <h1 class="text-2xl sm:text-3xl font-bold text-indigo-900">Review Pending Contributions</h1>
+                <a href="{{ path('app_admin_users') }}" class="text-indigo-600 hover:text-indigo-800 flex items-center gap-2 self-start sm:self-auto">
                     Manage Users
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -34,15 +34,15 @@
 
             {# Pending Languages #}
             {% if pendingLanguages is not empty %}
-                <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
-                    <h2 class="text-2xl font-bold text-indigo-900 mb-4">
+                <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6 mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-indigo-900 mb-4">
                         Pending Languages ({{ pendingLanguages|length }})
                     </h2>
                     <div class="space-y-4">
                         {% for lang in pendingLanguages %}
                             <div class="border border-gray-200 rounded-lg p-4">
-                                <div class="flex items-start justify-between">
-                                    <div class="flex-1">
+                                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                                    <div class="flex-1 min-w-0">
                                         <h3 class="text-lg font-semibold text-gray-900">{{ lang.name }}</h3>
                                         <p class="text-sm text-gray-600 mb-2">Slug: <code class="bg-gray-100 px-2 py-1 rounded">{{ lang.slug }}</code></p>
                                         {% if lang.description %}
@@ -52,7 +52,7 @@
                                             <p>Submitted by: <strong>{{ lang.submittedBy.username }}</strong> on {{ lang.submittedAt|date('Y-m-d H:i') }}</p>
                                         </div>
                                     </div>
-                                    <div class="flex gap-2 ml-4">
+                                    <div class="flex flex-wrap gap-2 sm:ml-4 sm:flex-nowrap">
                                         <form method="POST" action="{{ path('app_admin_approve_language', {id: lang.id}) }}" class="inline">
                                             <button type="submit"
                                                     onclick="return confirm('Approve this language contribution?')"
@@ -74,15 +74,15 @@
 
             {# Pending Sections #}
             {% if pendingSections is not empty %}
-                <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
-                    <h2 class="text-2xl font-bold text-indigo-900 mb-4">
+                <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6 mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-indigo-900 mb-4">
                         Pending Sections ({{ pendingSections|length }})
                     </h2>
                     <div class="space-y-4">
                         {% for section in pendingSections %}
                             <div class="border border-gray-200 rounded-lg p-4">
-                                <div class="flex items-start justify-between">
-                                    <div class="flex-1">
+                                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                                    <div class="flex-1 min-w-0">
                                         <h3 class="text-lg font-semibold text-gray-900">{{ section.name }}</h3>
                                         <p class="text-sm text-gray-600 mb-2">
                                             Language: <strong>{{ section.language.name }}</strong> |
@@ -93,7 +93,7 @@
                                             <p>Submitted by: <strong>{{ section.submittedBy.username }}</strong> on {{ section.submittedAt|date('Y-m-d H:i') }}</p>
                                         </div>
                                     </div>
-                                    <div class="flex gap-2 ml-4">
+                                    <div class="flex flex-wrap gap-2 sm:ml-4 sm:flex-nowrap">
                                         <form method="POST" action="{{ path('app_admin_approve_section', {id: section.id}) }}" class="inline">
                                             <button type="submit"
                                                     onclick="return confirm('Approve this section contribution?')"
@@ -115,15 +115,15 @@
 
             {# Pending Content #}
             {% if pendingContent is not empty %}
-                <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
-                    <h2 class="text-2xl font-bold text-indigo-900 mb-4">
+                <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6 mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-indigo-900 mb-4">
                         Pending Content ({{ pendingContent|length }})
                     </h2>
                     <div class="space-y-4">
                         {% for content in pendingContent %}
                             <div class="border border-gray-200 rounded-lg p-4">
-                                <div class="flex items-start justify-between mb-3">
-                                    <div class="flex-1">
+                                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+                                    <div class="flex-1 min-w-0">
                                         <h3 class="text-lg font-semibold text-gray-900">{{ content.title }}</h3>
                                         <p class="text-sm text-gray-600 mb-2">
                                             {{ content.section.language.name }} &gt; {{ content.section.name }} |
@@ -134,7 +134,7 @@
                                             <p>Submitted by: <strong>{{ content.submittedBy.username }}</strong> on {{ content.submittedAt|date('Y-m-d H:i') }}</p>
                                         </div>
                                     </div>
-                                    <div class="flex gap-2 ml-4">
+                                    <div class="flex flex-wrap gap-2 sm:ml-4 sm:flex-nowrap">
                                         <form method="POST" action="{{ path('app_admin_approve_content', {id: content.id}) }}" class="inline">
                                             <button type="submit"
                                                     onclick="return confirm('Approve this content contribution?')"

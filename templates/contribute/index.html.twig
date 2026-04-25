@@ -8,9 +8,9 @@
     {% include '_navbar.html.twig' %}
 
     {# Main Content #}
-    <main class="flex-1 py-8 px-6">
+    <main class="flex-1 py-6 sm:py-8 px-3 sm:px-6">
         <div class="container mx-auto max-w-6xl">
-            <h1 class="text-3xl font-bold text-indigo-900 mb-6">Contribute to DevRef</h1>
+            <h1 class="text-2xl sm:text-3xl font-bold text-indigo-900 mb-6">Contribute to DevRef</h1>
 
             {# Flash Messages #}
             {% for message in app.flashes('success') %}
@@ -25,7 +25,7 @@
             {% endfor %}
 
             {# Contribution Options #}
-            <div class="grid grid-cols-3 gap-6 mb-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 mb-8">
                 <a href="{{ path('app_contribute_language') }}" class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition">
                     <div class="text-center">
                         <div class="bg-indigo-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -73,8 +73,8 @@
                         <h3 class="text-lg font-semibold text-gray-800 mb-3">Languages ({{ pendingLanguages|length }})</h3>
                         <div class="space-y-2">
                             {% for lang in pendingLanguages %}
-                                <div class="border border-gray-200 rounded p-4 flex items-center justify-between">
-                                    <div>
+                                <div class="border border-gray-200 rounded p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                    <div class="min-w-0">
                                         <h4 class="font-semibold text-gray-900">{{ lang.name }}</h4>
                                         <p class="text-sm text-gray-600">{{ lang.slug }}</p>
                                     </div>
@@ -91,8 +91,8 @@
                         <h3 class="text-lg font-semibold text-gray-800 mb-3">Sections ({{ pendingSections|length }})</h3>
                         <div class="space-y-2">
                             {% for section in pendingSections %}
-                                <div class="border border-gray-200 rounded p-4 flex items-center justify-between">
-                                    <div>
+                                <div class="border border-gray-200 rounded p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                    <div class="min-w-0">
                                         <h4 class="font-semibold text-gray-900">{{ section.name }}</h4>
                                         <p class="text-sm text-gray-600">{{ section.language.name }} - {{ section.slug }}</p>
                                     </div>
@@ -109,8 +109,8 @@
                         <h3 class="text-lg font-semibold text-gray-800 mb-3">Content ({{ pendingContent|length }})</h3>
                         <div class="space-y-2">
                             {% for content in pendingContent %}
-                                <div class="border border-gray-200 rounded p-4 flex items-center justify-between">
-                                    <div>
+                                <div class="border border-gray-200 rounded p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                    <div class="min-w-0">
                                         <h4 class="font-semibold text-gray-900">{{ content.title }}</h4>
                                         <p class="text-sm text-gray-600">{{ content.section.language.name }} - {{ content.section.name }} - {{ content.type.value }}</p>
                                     </div>
