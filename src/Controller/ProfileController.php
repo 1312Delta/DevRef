@@ -3,12 +3,14 @@
 namespace App\Controller;
 
 use App\Form\ProfileFormType;
+use App\Repository\FavoriteRepository;
 use App\Repository\UserRepository;
 use App\Service\JwtService;
 use App\Service\MailService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -17,7 +19,8 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 class ProfileController extends AbstractController
 {
     public function __construct(
-        private JwtService $jwtService
+        private JwtService $jwtService,
+        private FavoriteRepository $favoriteRepository
     ) {}
     #[Route('/profile', name: 'app_profile')]
     public function index(): Response
@@ -176,5 +179,49 @@ class ProfileController extends AbstractController
         $this->addFlash('success', 'Your email address has been updated successfully.');
 
         return $this->redirectToRoute('app_profile');
+    }
+
+    #[Route('/profile/favorites', name: 'app_profile_favorites')]
+    public function favorites(): Response
+    {
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+
+        $user = $this->getUser();
+        $favorites = $this->favoriteRepository->findBy(
+            ['user' => $user],
+            ['id' => 'DESC']
+        );
+
+        return $this->render('profile/favorites.html.twig', [
+            'user' => $user,
+            'favorites' => $favorites,
+        ]);
+    }
+
+    #[Route('/profile/favorites/remove/{id}', name: 'app_profile_favorites_remove', methods: ['DELETE'])]
+    public function removeFavorite(int $id, EntityManagerInterface $entityManager): JsonResponse
+    {
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+
+        $user = $this->getUser();
+        $favorite = $this->favoriteRepository->findOneBy([
+            'id' => $id,
+            'user' => $user
+        ]);
+
+        if (!$favorite) {
+            return $this->json([
+                'success' => false,
+                'error' => 'Favorite not found'
+            ], JsonResponse::HTTP_NOT_FOUND);
+        }
+
+        $entityManager->remove($favorite);
+        $entityManager->flush();
+
+        return $this->json([
+            'success' => true,
+            'message' => 'Favorite removed successfully'
+        ]);
     }
 }
