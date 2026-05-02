@@ -1,0 +1,157 @@
+@startuml
+title DevRef - Diagrama UML de Clases
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "Modelo de Dominio" {
+  class "Usuario" as User {
+    - id: int
+    - correo: string
+    - roles: array
+    - contrasena: string
+    - nombreUsuario: string
+    - imagenPerfil: string
+    - tokenApi: string
+    - estaVerificado: bool
+    + obtenerIdentificadorUsuario(): string
+    + obtenerRoles(): array
+    + obtenerFavoritos(): Collection
+  }
+
+  class "Lenguaje" as Language {
+    - id: int
+    - nombre: string
+    - slug: string
+    - descripcion: text
+    - estaActivo: bool
+    + obtenerSecciones(): Collection
+    + agregarSeccion(seccion): static
+  }
+
+  class "Seccion" as Section {
+    - id: int
+    - nombre: string
+    - slug: string
+    - orden: int
+    + obtenerLenguaje(): Language
+    + obtenerContenidos(): Collection
+  }
+
+  class "Contenido" as Content {
+    - id: int
+    - titulo: string
+    - tipo: TipoContenido
+    - ejemploCodigo: text
+    - orden: int
+    + obtenerSeccion(): Section
+    + obtenerEtiquetas(): Collection
+    + obtenerFavoritos(): Collection
+  }
+
+  class "Etiqueta" as Tag {
+    - id: int
+    - nombre: string
+    - slug: string
+    + obtenerContenidos(): Collection
+  }
+
+  class "Favorito" as Favorite {
+    - id: int
+    - creadoEn: DateTimeImmutable
+    + obtenerUsuario(): User
+    + obtenerContenido(): Content
+  }
+}
+
+package "Flujo de Contribuciones" {
+  abstract class "ContribucionAbstracta" as AbstractContribution {
+    # id: int
+    # estado: EstadoContribucion
+    # enviadoEn: DateTimeImmutable
+    # revisadoEn: DateTimeImmutable
+    # notasRevision: text
+    + obtenerEstado(): ContributionStatus
+    + asignarEstado(estado): static
+  }
+
+  class "ContribucionLenguaje" as LanguageContribution {
+    - nombre: string
+    - slug: string
+    - descripcion: text
+    + obtenerLenguajeAprobado(): Language
+  }
+
+  class "ContribucionSeccion" as SectionContribution {
+    - nombre: string
+    - slug: string
+    - orden: int
+    + obtenerLenguaje(): Language
+    + obtenerSeccionAprobada(): Section
+  }
+
+  class "ContribucionContenido" as ContentContribution {
+    - titulo: string
+    - tipo: TipoContenido
+    - ejemploCodigo: text
+    - orden: int
+    + obtenerSeccion(): Section
+    + obtenerContenidoAprobado(): Content
+  }
+}
+
+package "Busqueda con PDO" {
+  class "Conexion" as Connection {
+    - urlBaseDatos: string
+    - pdo: PDO
+    + consultar(sql): PDOStatement
+    + ejecutar(sql, parametros): int
+    + obtenerTodos(sql, parametros): array
+  }
+
+  class "RepositorioBusqueda" as SearchRepository {
+    - conexion: Conexion
+    + buscarLenguajes(consulta, lenguaje, limite, desplazamiento, difusa): array
+    + buscarSecciones(consulta, lenguaje, limite, desplazamiento, difusa): array
+    + buscarContenidos(consulta, etiqueta, lenguaje, limite, desplazamiento, difusa): array
+  }
+}
+
+enum "TipoContenido" as ContentType {
+  ejemplo
+  referencia
+  fragmento
+  funcion
+  concepto
+  patron
+}
+
+enum "EstadoContribucion" as ContributionStatus {
+  pendiente
+  aprobado
+  rechazado
+}
+
+User "1" -- "0..*" Favorite
+Content "1" -- "0..*" Favorite
+Language "1" -- "0..*" Section
+Section "1" -- "0..*" Content
+Content "0..*" -- "0..*" Tag
+
+AbstractContribution <|-- LanguageContribution
+AbstractContribution <|-- SectionContribution
+AbstractContribution <|-- ContentContribution
+
+User "1" -- "0..*" AbstractContribution : enviadoPor
+User "0..1" -- "0..*" AbstractContribution : revisadoPor
+LanguageContribution "0..1" --> "0..1" Language : lenguajeAprobado
+SectionContribution "1" --> "1" Language : lenguaje
+SectionContribution "0..1" --> "0..1" Section : seccionAprobada
+ContentContribution "1" --> "1" Section : seccion
+ContentContribution "0..1" --> "0..1" Content : contenidoAprobado
+
+Content --> ContentType
+ContentContribution --> ContentType
+AbstractContribution --> ContributionStatus
+SearchRepository --> Connection
+@enduml
