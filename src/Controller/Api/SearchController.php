@@ -2,9 +2,7 @@
 
 namespace App\Controller\Api;
 
-use App\Repository\ContentRepository;
-use App\Repository\LanguageRepository;
-use App\Repository\SectionRepository;
+use App\Repository\SearchRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,246 +13,62 @@ use Symfony\Component\Routing\Attribute\Route;
 class SearchController extends AbstractController
 {
     public function __construct(
-        private ContentRepository $contentRepository,
-        private LanguageRepository $languageRepository,
-        private SectionRepository $sectionRepository
+        private readonly SearchRepository $searchRepository
     ) {}
 
     #[Route('/search', name: 'api_search', methods: ['GET'])]
     public function search(Request $request): JsonResponse
     {
-        $query = $request->query->get('q');
-        $type = $request->query->get('type'); // Filter by type: language, section, content
-        $limit = min((int) $request->query->get('limit', 30), 100);
-        $fuzzy = $request->query->get('fuzzy', '1') !== '0'; // Enable fuzzy by default
+        $query = trim((string) $request->query->get('q', ''));
+        $type = $request->query->get('type');
+        $tag = $request->query->get('tag');
+        $language = $request->query->get('language');
+        $page = max(1, (int) $request->query->get('page', 1));
+        $limit = min(max(1, (int) $request->query->get('limit', 30)), 100);
+        $offset = ($page - 1) * $limit;
+        $fuzzy = $request->query->get('fuzzy', '1') !== '0';
 
-        if (!$query || strlen(trim($query)) < 2) {
+        if ($type && !in_array($type, ['language', 'section', 'content'], true)) {
             return $this->json([
-                'error' => 'Search query must be at least 2 characters long'
+                'error' => 'Invalid search type',
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        $query = trim($query);
+        if ($query !== '' && mb_strlen($query) < 2) {
+            return $this->json([
+                'error' => 'Search query must be at least 2 characters long',
+            ], Response::HTTP_BAD_REQUEST);
+        }
 
-        // Check if query is a slug (no spaces, lowercase with hyphens)
-        $isSlugSearch = !str_contains($query, ' ') && preg_match('/^[a-z0-9-]+$/', $query);
+        if ($query === '' && !$tag && !$language) {
+            return $this->json([
+                'error' => 'Search query or filter is required',
+            ], Response::HTTP_BAD_REQUEST);
+        }
 
         $results = [];
 
         if (!$type || $type === 'language') {
-            $results['languages'] = $this->searchLanguages($query, $isSlugSearch, $limit, $fuzzy);
+            $results['languages'] = $this->searchRepository->searchLanguages($query, $language, $limit, $offset, $fuzzy);
         }
 
         if (!$type || $type === 'section') {
-            $results['sections'] = $this->searchSections($query, $isSlugSearch, $limit, $fuzzy);
+            $results['sections'] = $this->searchRepository->searchSections($query, $language, $limit, $offset, $fuzzy);
         }
 
         if (!$type || $type === 'content') {
-            $results['contents'] = $this->searchContents($query, $isSlugSearch, $limit, $fuzzy);
+            $results['contents'] = $this->searchRepository->searchContents($query, $tag, $language, $limit, $offset, $fuzzy);
         }
-
-        $total = array_sum(array_map('count', $results));
 
         return $this->json([
             'query' => $query,
             'type' => $type,
+            'tag' => $tag,
+            'language' => $language,
+            'page' => $page,
+            'limit' => $limit,
             'results' => $results,
-            'total' => $total,
+            'total' => array_sum(array_map('count', $results)),
         ]);
-    }
-
-    /**
-     * Generate fuzzy search pattern using SQL LIKE with wildcards between characters
-     * This allows matching with missing/extra characters
-     */
-    private function generateFuzzyPattern(string $query): string
-    {
-        $chars = mb_str_split(strtolower($query));
-        // Add wildcard between each character to allow for typos
-        return '%' . implode('%', $chars) . '%';
-    }
-
-    /**
-     * Build fuzzy search conditions for a query builder
-     */
-    private function addFuzzyConditions($qb, string $query, array $fields, string $alias): void
-    {
-        $fuzzyPattern = $this->generateFuzzyPattern($query);
-        $normalPattern = '%' . strtolower($query) . '%';
-
-        $orConditions = [];
-        foreach ($fields as $index => $field) {
-            // Exact match (higher priority)
-            $orConditions[] = "LOWER({$alias}.{$field}) LIKE :normalPattern";
-            // Fuzzy match
-            $orConditions[] = "LOWER({$alias}.{$field}) LIKE :fuzzyPattern";
-        }
-
-        $qb->andWhere('(' . implode(' OR ', $orConditions) . ')')
-           ->setParameter('normalPattern', $normalPattern)
-           ->setParameter('fuzzyPattern', $fuzzyPattern);
-    }
-
-    private function searchLanguages(string $query, bool $isSlugSearch, int $limit, bool $fuzzy = true): array
-    {
-        $qb = $this->languageRepository->createQueryBuilder('l');
-        $qb->where('l.is_active = true');
-
-        $normalPattern = '%' . strtolower($query) . '%';
-        $fuzzyPattern = $fuzzy ? $this->generateFuzzyPattern($query) : $normalPattern;
-
-        if ($isSlugSearch) {
-            $qb->andWhere(
-                '(l.slug = :exactSlug OR l.slug LIKE :slugPattern OR LOWER(l.name) LIKE :normalPattern OR LOWER(l.description) LIKE :normalPattern' .
-                ($fuzzy ? ' OR LOWER(l.name) LIKE :fuzzyPattern OR LOWER(l.description) LIKE :fuzzyPattern' : '') . ')'
-            )
-               ->setParameter('exactSlug', $query)
-               ->setParameter('slugPattern', $query . '%')
-               ->setParameter('normalPattern', $normalPattern)
-               ->addOrderBy('CASE WHEN l.slug = :exactSlug THEN 0 WHEN l.slug LIKE :slugPattern THEN 1 WHEN LOWER(l.name) LIKE :normalPattern THEN 2 ELSE 3 END')
-               ->addOrderBy('l.name', 'ASC');
-
-            if ($fuzzy) {
-                $qb->setParameter('fuzzyPattern', $fuzzyPattern);
-            }
-        } else {
-            $qb->andWhere(
-                '(LOWER(l.name) LIKE :normalPattern OR LOWER(l.description) LIKE :normalPattern OR LOWER(l.slug) LIKE :normalPattern' .
-                ($fuzzy ? ' OR LOWER(l.name) LIKE :fuzzyPattern OR LOWER(l.description) LIKE :fuzzyPattern' : '') . ')'
-            )
-               ->setParameter('normalPattern', $normalPattern)
-               ->addOrderBy('CASE WHEN LOWER(l.name) LIKE :normalPattern THEN 0 ELSE 1 END')
-               ->addOrderBy('l.name', 'ASC');
-
-            if ($fuzzy) {
-                $qb->setParameter('fuzzyPattern', $fuzzyPattern);
-            }
-        }
-
-        $qb->setMaxResults($limit);
-
-        $results = $qb->getQuery()->getResult();
-
-        return array_map(fn($language) => [
-            'type' => 'language',
-            'id' => $language->getId(),
-            'name' => $language->getName(),
-            'slug' => $language->getSlug(),
-            'description' => $language->getDescription(),
-            'is_active' => $language->isActive(),
-        ], $results);
-    }
-
-    private function searchSections(string $query, bool $isSlugSearch, int $limit, bool $fuzzy = true): array
-    {
-        $qb = $this->sectionRepository->createQueryBuilder('s')
-            ->select('s', 'l')
-            ->leftJoin('s.language', 'l')
-            ->where('l.is_active = true');
-
-        $normalPattern = '%' . strtolower($query) . '%';
-        $fuzzyPattern = $fuzzy ? $this->generateFuzzyPattern($query) : $normalPattern;
-
-        if ($isSlugSearch) {
-            $qb->andWhere(
-                '(s.slug = :exactSlug OR s.slug LIKE :slugPattern OR LOWER(s.name) LIKE :normalPattern' .
-                ($fuzzy ? ' OR LOWER(s.name) LIKE :fuzzyPattern' : '') . ')'
-            )
-               ->setParameter('exactSlug', $query)
-               ->setParameter('slugPattern', $query . '%')
-               ->setParameter('normalPattern', $normalPattern)
-               ->addOrderBy('CASE WHEN s.slug = :exactSlug THEN 0 WHEN s.slug LIKE :slugPattern THEN 1 WHEN LOWER(s.name) LIKE :normalPattern THEN 2 ELSE 3 END')
-               ->addOrderBy('s.sortOrder', 'ASC');
-
-            if ($fuzzy) {
-                $qb->setParameter('fuzzyPattern', $fuzzyPattern);
-            }
-        } else {
-            $qb->andWhere(
-                '(LOWER(s.name) LIKE :normalPattern OR LOWER(s.slug) LIKE :normalPattern' .
-                ($fuzzy ? ' OR LOWER(s.name) LIKE :fuzzyPattern' : '') . ')'
-            )
-               ->setParameter('normalPattern', $normalPattern)
-               ->addOrderBy('CASE WHEN LOWER(s.name) LIKE :normalPattern THEN 0 ELSE 1 END')
-               ->addOrderBy('s.sortOrder', 'ASC');
-
-            if ($fuzzy) {
-                $qb->setParameter('fuzzyPattern', $fuzzyPattern);
-            }
-        }
-
-        $qb->setMaxResults($limit);
-
-        $results = $qb->getQuery()->getResult();
-
-        return array_map(fn($section) => [
-            'type' => 'section',
-            'id' => $section->getId(),
-            'name' => $section->getName(),
-            'slug' => $section->getSlug(),
-            'sort_order' => $section->getSortOrder(),
-            'language' => [
-                'id' => $section->getLanguage()->getId(),
-                'name' => $section->getLanguage()->getName(),
-                'slug' => $section->getLanguage()->getSlug(),
-            ],
-        ], $results);
-    }
-
-    private function searchContents(string $query, bool $isSlugSearch, int $limit, bool $fuzzy = true): array
-    {
-        $qb = $this->contentRepository->createQueryBuilder('c')
-            ->select('c', 's', 'l')
-            ->leftJoin('c.section', 's')
-            ->leftJoin('s.language', 'l')
-            ->where('l.is_active = true');
-
-        $normalPattern = '%' . strtolower($query) . '%';
-        $fuzzyPattern = $fuzzy ? $this->generateFuzzyPattern($query) : $normalPattern;
-
-        // For content, we search in title and code examples
-        $conditions = ['LOWER(c.title) LIKE :normalPattern'];
-
-        if ($fuzzy) {
-            $conditions[] = 'LOWER(c.title) LIKE :fuzzyPattern';
-        }
-
-        // Only search in code if not a slug-like query (to avoid false positives)
-        if (!$isSlugSearch) {
-            $conditions[] = 'LOWER(c.codeExample) LIKE :normalPattern';
-            if ($fuzzy) {
-                $conditions[] = 'LOWER(c.codeExample) LIKE :fuzzyPattern';
-            }
-        }
-
-        $qb->andWhere('(' . implode(' OR ', $conditions) . ')')
-           ->setParameter('normalPattern', $normalPattern)
-           ->addOrderBy('CASE WHEN LOWER(c.title) LIKE :normalPattern THEN 0 ELSE 1 END')
-           ->addOrderBy('c.sortOrder', 'ASC')
-           ->setMaxResults($limit);
-
-        if ($fuzzy) {
-            $qb->setParameter('fuzzyPattern', $fuzzyPattern);
-        }
-
-        $results = $qb->getQuery()->getResult();
-
-        return array_map(fn($content) => [
-            'type' => 'content',
-            'id' => $content->getId(),
-            'title' => $content->getTitle(),
-            'content_type' => $content->getType()->value,
-            'sort_order' => $content->getSortOrder(),
-            'section' => [
-                'id' => $content->getSection()->getId(),
-                'name' => $content->getSection()->getName(),
-                'slug' => $content->getSection()->getSlug(),
-            ],
-            'language' => [
-                'id' => $content->getSection()->getLanguage()->getId(),
-                'name' => $content->getSection()->getLanguage()->getName(),
-                'slug' => $content->getSection()->getLanguage()->getSlug(),
-            ],
-        ], $results);
     }
 }

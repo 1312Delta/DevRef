@@ -33,3 +33,7 @@ services:
     App\Service\JwtService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'
+
+    App\Database\Connection:
+        arguments:
+            $databaseUrl: '%env(resolve:DATABASE_URL)%'
