@@ -1,0 +1,34 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: DevRef API
+            description: API for accessing programming language reference documentation
+            version: 1.0.0
+        components:
+            securitySchemes:
+                apiToken:
+                    type: apiKey
+                    in: query
+                    name: token
+                    description: API Token from your profile page. Can also be sent via Authorization header as "Bearer YOUR_TOKEN"
+        security:
+            - apiToken: []
+        servers:
+            - url: http://localhost:8080
+              description: Local development
+            - url: https://devref.delta1312.dev
+              description: Production
+        tags:
+            - name: Authentication
+              description: Authentication and user management endpoints
+            - name: Languages
+              description: Language endpoints
+            - name: Sections
+              description: Section endpoints
+            - name: Content
+              description: Content endpoints
+            - name: Search
+              description: Search endpoints (public access)
+    areas:
+        path_patterns:
+            - ^/api(?!/doc$)

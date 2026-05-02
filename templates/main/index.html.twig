@@ -39,17 +39,33 @@
             </div>
             {# Favorites #}
             {% if app.user and favorites is not empty %}
-                <div class="flex gap-2 flex-wrap">
-                    <span class="text-sm font-medium text-gray-700 mr-2">Favorites:</span>
-                    {% for favorite in favorites|slice(0, 6) %}
-                        <a href="{{ path('app_main', {language: favorite.section.language.slug, section: favorite.section.slug}) }}#content-{{ favorite.id }}"
-                           class="bg-indigo-600 text-white px-4 py-1 rounded-full text-sm shadow-sm hover:bg-indigo-700 transition">
-                            {{ favorite.section.language.name }} - {{ favorite.section.name }} - {{ favorite.title }}
-                        </a>
-                    {% endfor %}
-                    {% if favorites|length > 6 %}
-                        <span class="text-sm text-gray-500 px-4 py-1">+{{ favorites|length - 6 }} more</span>
-                    {% endif %}
+                <div class="relative">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-sm font-medium text-gray-700">Favorites:</span>
+                        <span class="text-xs text-gray-500">{{ favorites|length }} items</span>
+                    </div>
+                    <div class="relative group">
+                        {# Scroll buttons - visible on hover/focus #}
+                        <button id="fav-scroll-left" class="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 backdrop-blur shadow-md rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-white disabled:opacity-0 disabled:cursor-not-allowed" aria-label="Scroll left">
+                            <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
+                        <button id="fav-scroll-right" class="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 backdrop-blur shadow-md rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-white disabled:opacity-0 disabled:cursor-not-allowed" aria-label="Scroll right">
+                            <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </button>
+                        <div id="favorites-scroll" class="flex gap-2 overflow-x-auto scroll-smooth pb-2 px-1 -mx-1 scrollbar-thin scrollbar-thumb-indigo-300 scrollbar-track-gray-100 snap-x">
+                            {% for favorite in favorites %}
+                                <a href="{{ path('app_main', {language: favorite.section.language.slug, section: favorite.section.slug}) }}#content-{{ favorite.id }}"
+                                   class="snap-start shrink-0 bg-indigo-600 text-white px-4 py-1.5 rounded-full text-sm shadow-sm hover:bg-indigo-700 transition whitespace-nowrap max-w-[200px] truncate"
+                                   title="{{ favorite.section.language.name }} - {{ favorite.section.name }} - {{ favorite.title }}">
+                                    {{ favorite.section.language.name }} - {{ favorite.section.name }} - {{ favorite.title }}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
                 </div>
             {% endif %}
         </div>
@@ -58,6 +74,42 @@
     {# Main Content #}
     <main class="flex-1 py-6 sm:py-8 px-3 sm:px-6">
         <div class="container mx-auto">
+            {# Breadcrumbs #}
+            <nav class="mb-4 px-1" aria-label="Breadcrumb">
+                <ol class="flex items-center space-x-2 text-sm flex-wrap gap-y-2">
+                    <li>
+                        <a href="{{ path('app_main') }}" class="text-indigo-600 hover:text-indigo-800 transition flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/>
+                            </svg>
+                            Home
+                        </a>
+                    </li>
+                    {% if selectedLanguage %}
+                        <li class="flex items-center">
+                            <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+                            </svg>
+                        </li>
+                        <li>
+                            <a href="{{ path('app_main', {language: selectedLanguage.slug}) }}" class="text-indigo-600 hover:text-indigo-800 transition font-medium">
+                                {{ selectedLanguage.name }}
+                            </a>
+                        </li>
+                    {% endif %}
+                    {% if selectedSection %}
+                        <li class="flex items-center">
+                            <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+                            </svg>
+                        </li>
+                        <li>
+                            <span class="text-gray-700 font-medium">{{ selectedSection.name }}</span>
+                        </li>
+                    {% endif %}
+                </ol>
+            </nav>
+
             <div class="bg-white rounded-xl shadow-xl p-4 sm:p-6">
                 <div class="flex flex-col lg:flex-row gap-6 lg:gap-8">
                     {# Sidebar - Languages (horizontal scroll on mobile, stacked on desktop) #}
@@ -85,13 +137,13 @@
                     </aside>
 
                     {# Main Content Area #}
-                    <div class="flex-1 min-w-0">
+                    <div class="flex-1 min-w-0" id="content-area">
                         {# Sections Grid #}
                         {% if selectedLanguage %}
                             <div class="mb-6">
                                 <h2 class="text-2xl font-bold text-indigo-900 mb-4 break-words">{{ selectedLanguage.name }}</h2>
                                 {% if selectedLanguage.description %}
-                                    <p class="text-gray-600 dark:text-gray-300 mb-6 whitespace-pre-line break-words">{{ selectedLanguage.description|nl2br }}</p>
+                                    <p class="text-gray-800 dark:text-gray-300 mb-6 whitespace-pre-line break-words">{{ selectedLanguage.description|nl2br }}</p>
                                 {% endif %}
                             </div>
 
@@ -100,9 +152,9 @@
                                     <p class="text-gray-500">No sections available for this language.</p>
                                 </div>
                             {% else %}
-                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8 scroll-mt-28" id="sections-grid">
                                     {% for section in sections %}
-                                        <a href="{{ path('app_main', {language: selectedLanguage.slug, section: section.slug}) }}"
+                                        <a href="{{ path('app_main', {language: selectedLanguage.slug, section: section.slug}) }}#sections-grid"
                                            class="border rounded-lg p-4 hover:shadow-lg transition {% if selectedSection and selectedSection.slug == section.slug %}border-indigo-600 bg-indigo-50{% else %}border-indigo-200 bg-white{% endif %}">
                                             <h4 class="flex items-center gap-2 mb-2">
                                                 <span class="bg-indigo-600 text-white text-xs px-2 py-1 rounded uppercase">
@@ -170,6 +222,37 @@
 </div>
 
 <script>
+// Favorites scroll functionality
+(function() {
+    const scrollContainer = document.getElementById('favorites-scroll');
+    const scrollLeftBtn = document.getElementById('fav-scroll-left');
+    const scrollRightBtn = document.getElementById('fav-scroll-right');
+
+    if (!scrollContainer) return;
+
+    const scrollAmount = 200;
+
+    scrollLeftBtn?.addEventListener('click', () => {
+        scrollContainer.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    });
+
+    scrollRightBtn?.addEventListener('click', () => {
+        scrollContainer.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    });
+
+    // Update button states on scroll
+    const updateScrollButtons = () => {
+        if (scrollLeftBtn && scrollRightBtn) {
+            scrollLeftBtn.disabled = scrollContainer.scrollLeft <= 0;
+            scrollRightBtn.disabled = scrollContainer.scrollLeft >= scrollContainer.scrollWidth - scrollContainer.clientWidth - 1;
+        }
+    };
+
+    scrollContainer.addEventListener('scroll', updateScrollButtons);
+    // Initial check
+    setTimeout(updateScrollButtons, 100);
+})();
+
 function copyCode(button) {
     const code = button.getAttribute('data-code');
     const tempTextArea = document.createElement('textarea');
@@ -255,11 +338,14 @@ window.addEventListener('load', function() {
 });
 
 // Search functionality
+(function() {
 const searchInput = document.getElementById('search-input');
 const searchResults = document.getElementById('search-results');
 const searchResultsContent = document.getElementById('search-results-content');
 const searchSpinner = document.getElementById('search-spinner');
 const searchClear = document.getElementById('search-clear');
+
+if (!searchInput) return;
 
 let searchTimeout = null;
 let currentQuery = '';
@@ -301,19 +387,20 @@ function renderSearchHistory() {
         <div class="border-b border-gray-100">
             <div class="px-4 py-2 bg-gray-50 text-gray-600 font-semibold text-sm uppercase tracking-wide flex justify-between items-center">
                 <span>Recent Searches</span>
-                <button onclick="clearSearchHistory(); searchResults.classList.add('hidden');" class="text-xs text-gray-400 hover:text-red-500 transition">Clear</button>
+                <button data-search-history-clear class="text-xs text-gray-400 hover:text-red-500 transition">Clear</button>
             </div>
             <ul>
     `;
     history.forEach(query => {
+        const escaped = query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         html += `
             <li>
-                <button onclick="searchInput.value = '${query.replace(/'/g, "\\'")}'; performSearch('${query.replace(/'/g, "\\'")}');"
+                <button data-search-history-item data-query="${escaped}"
                    class="search-history-item w-full text-left flex items-center gap-3 px-4 py-2 hover:bg-gray-50 transition cursor-pointer border-b border-gray-50">
                     <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                    <span class="text-gray-700">${query}</span>
+                    <span class="text-gray-700">${escaped}</span>
                 </button>
             </li>
         `;
@@ -604,12 +691,30 @@ document.addEventListener('click', function(e) {
     }
 });
 
-// Handle clicking on search results - save to history and close dropdown
+// Handle clicking on search results - save to history and close dropdown.
+// Also handle history item / clear-history clicks via delegation since the
+// rendered markup lives inside this IIFE's scope.
 searchResults.addEventListener('click', function(e) {
     const resultItem = e.target.closest('.search-result-item');
     if (resultItem) {
         addToSearchHistory(currentQuery);
         searchResults.classList.add('hidden');
+        return;
+    }
+
+    const clearBtn = e.target.closest('[data-search-history-clear]');
+    if (clearBtn) {
+        clearSearchHistory();
+        searchResults.classList.add('hidden');
+        return;
+    }
+
+    const historyItem = e.target.closest('[data-search-history-item]');
+    if (historyItem) {
+        const query = historyItem.getAttribute('data-query') || '';
+        searchInput.value = query;
+        updateClearButton();
+        performSearch(query);
     }
 });
 
@@ -645,5 +750,6 @@ searchInput.addEventListener('keydown', function(e) {
         }
     }
 });
+})();
 </script>
 {% endblock %}

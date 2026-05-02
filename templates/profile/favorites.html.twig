@@ -1,0 +1,199 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My Favorites - DevRef{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 to-indigo-100">
+    {# Header #}
+    {% include '_navbar.html.twig' %}
+
+    <div class="flex-1 py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-6xl mx-auto">
+            <div class="bg-white rounded-xl shadow-xl overflow-hidden">
+                {# Header #}
+                <div class="bg-indigo-600 px-6 py-8 text-white">
+                    <h1 class="text-3xl font-bold">My Favorites</h1>
+                    <p class="text-indigo-100 mt-2">Manage your saved content</p>
+                </div>
+
+                {# Flash Messages #}
+                <div class="px-6 pt-6">
+                    {% for message in app.flashes('success') %}
+                        <div class="mb-4 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+                            <span class="block sm:inline">{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                    {% for message in app.flashes('error') %}
+                        <div class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+                            <span class="block sm:inline">{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {# Favorites List #}
+                <div class="px-6 py-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center gap-4">
+                            <a href="{{ path('app_profile') }}" class="text-indigo-600 hover:text-indigo-800 transition flex items-center gap-1">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                                </svg>
+                                Back to Profile
+                            </a>
+                            <span class="text-gray-400">|</span>
+                            <span class="text-gray-600">{{ favorites|length }} favorite(s)</span>
+                        </div>
+                    </div>
+
+                    {% if favorites is empty %}
+                        <div class="text-center py-16">
+                            <svg class="mx-auto h-24 w-24 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                            </svg>
+                            <h3 class="mt-4 text-lg font-medium text-gray-900">No favorites yet</h3>
+                            <p class="mt-2 text-gray-500">Start exploring and save your favorite content!</p>
+                            <a href="{{ path('app_main') }}" class="mt-6 inline-flex items-center px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition shadow-md">
+                                Browse Content
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="space-y-4">
+                            {% for favorite in favorites %}
+                                {% set content = favorite.content %}
+                                <div class="border border-indigo-200 rounded-lg p-4 hover:shadow-md transition bg-white">
+                                    <div class="flex items-start justify-between gap-4">
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center gap-2 mb-2">
+                                                <span class="bg-indigo-600 text-white text-xs px-2 py-1 rounded uppercase">
+                                                    {{ content.section.language.slug|slice(0, 2) }}
+                                                </span>
+                                                <span class="text-sm text-gray-500">
+                                                    {{ content.section.language.name }} → {{ content.section.name }}
+                                                </span>
+                                            </div>
+                                            <a href="{{ path('app_main', {language: content.section.language.slug, section: content.section.slug}) }}#content-{{ content.id }}"
+                                               class="text-lg font-semibold text-indigo-900 hover:text-indigo-700 transition break-words">
+                                                {{ content.title }}
+                                            </a>
+                                            <div class="mt-2 text-sm text-gray-500">
+                                                Saved on {{ favorite.createdAt|date('M j, Y') }}
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <a href="{{ path('app_main', {language: content.section.language.slug, section: content.section.slug}) }}#content-{{ content.id }}"
+                                               class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                                                </svg>
+                                                View
+                                            </a>
+                                            <button onclick="removeFavorite({{ favorite.id }}, this)"
+                                                    data-favorite-id="{{ favorite.id }}"
+                                                    class="inline-flex items-center p-2 text-red-500 hover:bg-red-50 rounded-lg transition"
+                                                    title="Remove from favorites">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    {% if content.codeExample %}
+                                        <div class="mt-4">
+                                            <button onclick="toggleCodePreview({{ content.id }}, this)"
+                                                    class="text-sm text-indigo-600 hover:text-indigo-800 transition flex items-center gap-1">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                                                </svg>
+                                                Show code preview
+                                            </button>
+                                            <div id="code-preview-{{ content.id }}" class="hidden mt-3">
+                                                <pre class="bg-gray-900 text-gray-100 rounded-lg p-4 text-sm overflow-x-auto"><code>{{ content.codeExample }}</code></pre>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function removeFavorite(favoriteId, button) {
+    if (!confirm('Are you sure you want to remove this favorite?')) {
+        return;
+    }
+
+    const card = button.closest('.border');
+    card.classList.add('opacity-50', 'pointer-events-none');
+
+    try {
+        const response = await fetch(`/profile/favorites/remove/${favoriteId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (response.ok) {
+            card.style.transition = 'all 0.3s ease';
+            card.style.maxHeight = card.offsetHeight + 'px';
+            card.style.overflow = 'hidden';
+
+            setTimeout(() => {
+                card.style.maxHeight = '0';
+                card.style.padding = '0';
+                card.style.margin = '0';
+                card.style.opacity = '0';
+            }, 50);
+
+            setTimeout(() => {
+                card.remove();
+                const count = document.querySelectorAll('.border.border-indigo-200').length;
+                const countSpan = document.querySelector('.text-gray-600');
+                if (countSpan) {
+                    countSpan.textContent = `${count} favorite(s)`;
+                }
+
+                if (count === 0) {
+                    location.reload();
+                }
+            }, 350);
+        } else {
+            card.classList.remove('opacity-50', 'pointer-events-none');
+            alert('Failed to remove favorite. Please try again.');
+        }
+    } catch (error) {
+        console.error('Error removing favorite:', error);
+        card.classList.remove('opacity-50', 'pointer-events-none');
+        alert('Failed to remove favorite. Please try again.');
+    }
+}
+
+function toggleCodePreview(contentId, button) {
+    const preview = document.getElementById(`code-preview-${contentId}`);
+    const isHidden = preview.classList.contains('hidden');
+
+    if (isHidden) {
+        preview.classList.remove('hidden');
+        button.innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+            </svg>
+            Hide code preview
+        `;
+    } else {
+        preview.classList.add('hidden');
+        button.innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+            </svg>
+            Show code preview
+        `;
+    }
+}
+</script>
+{% endblock %}

@@ -2,3 +2,14 @@ when@dev:
     _errors:
         resource: '@FrameworkBundle/Resources/config/routing/errors.php'
         prefix: /_error
+
+# API Documentation (using PHP routing for newer nelmio/api-doc-bundle versions)
+api_doc:
+    resource: '@NelmioApiDocBundle/config/routing/swaggerui.php'
+    prefix: /api/doc
+
+# Also enable in prod for API documentation
+when@prod:
+    api_doc:
+        resource: '@NelmioApiDocBundle/config/routing/swaggerui.php'
+        prefix: /api/doc
