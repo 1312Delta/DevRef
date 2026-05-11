@@ -1,0 +1,25 @@
+meta {
+  name: Create Language
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/languages
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{apiToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "PHP",
+    "slug": "php",
+    "description": "A popular general-purpose scripting language",
+    "is_active": true
+  }
+}

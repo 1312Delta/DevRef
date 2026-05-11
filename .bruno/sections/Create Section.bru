@@ -1,0 +1,24 @@
+meta {
+  name: Create Section
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/languages/1/sections
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{apiToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Arrays",
+    "slug": "arrays",
+    "sort_order": 1
+  }
+}

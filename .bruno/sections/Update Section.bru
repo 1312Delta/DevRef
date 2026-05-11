@@ -1,0 +1,23 @@
+meta {
+  name: Update Section
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/languages/1/sections/1
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{apiToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Arrays & Collections",
+    "sort_order": 2
+  }
+}

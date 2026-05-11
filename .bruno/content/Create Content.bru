@@ -1,0 +1,26 @@
+meta {
+  name: Create Content
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/languages/1/content
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{apiToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "array_map example",
+    "section_id": 1,
+    "type": "snippet",
+    "code_example": "<?php\n$result = array_map(fn($n) => $n * 2, [1, 2, 3]);",
+    "sort_order": 1
+  }
+}

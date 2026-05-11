@@ -1,0 +1,18 @@
+meta {
+  name: Search
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/search
+  body: none
+  auth: none
+}
+
+query {
+  q: php
+  type:
+  limit: 30
+  fuzzy: 1
+}

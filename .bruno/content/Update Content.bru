@@ -1,0 +1,24 @@
+meta {
+  name: Update Content
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/languages/1/content/1
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{apiToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "array_map with arrow function",
+    "code_example": "<?php\n$doubled = array_map(fn($n) => $n * 2, [1, 2, 3]);\n// [2, 4, 6]",
+    "sort_order": 1
+  }
+}
